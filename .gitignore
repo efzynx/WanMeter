@@ -1,5 +1,5 @@
 bin/
-wanmeter
+/wanmeter
 data/
 *.db
 *.db-shm
