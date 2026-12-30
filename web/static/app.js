@@ -1,25 +1,431 @@
 (function () {
   'use strict';
 
-  var MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-  var MONTHS_LONG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-  var PRESET_LABELS = {
-    today: 'Hari ini',
-    '7d': '7 hari',
-    '30d': '30 hari',
-    month: 'Bulan ini',
-    lastmonth: 'Bulan lalu',
-    custom: 'Rentang bebas'
-  };
-  var EVENT_LABELS = {
-    opening: 'Saldo awal',
-    reset: 'Reset',
-    wrap: 'Wrap',
-    error: 'Error',
-    recovery: 'Pulih'
+  var I18N = {
+    id: {
+      appTitle: 'Penggunaan Internet Rumah',
+      navAria: 'Navigasi bagian',
+      navOverview: 'Ringkasan',
+      navStatus: 'Status Collector',
+      navCharts: 'Grafik',
+      navMonthly: 'Bulanan',
+      navQuota: 'Kuota & FUP',
+      navExport: 'Ekspor',
+      prefsTitle: 'Preferensi',
+      prefLanguage: 'Bahasa',
+      langID: 'Bahasa Indonesia',
+      langEN: 'English',
+      prefTheme: 'Tema',
+      themeAuto: 'Otomatis (sistem)',
+      themeLight: 'Terang',
+      themeDark: 'Gelap',
+      prefRefresh: 'Refresh otomatis',
+      refresh5: '5 detik',
+      refresh15: '15 detik',
+      refresh30: '30 detik',
+      refresh60: '1 menit',
+      subtitleText: 'Counter WAN router via UPnP read-only',
+      timezoneWord: 'zona waktu',
+      statusPillLoading: 'Memuat status...',
+      statusTitle: 'Status Collector',
+      statusSubtitleLoading: 'Menunggu data collector...',
+      statusBadgeLoading: 'Memuat',
+      statusLastSample: 'Sampel terakhir',
+      statusSpeed: 'Kecepatan interval terakhir',
+      statusResetWrap: 'Reset / wrap counter',
+      statusFirst: 'Mulai pencatatan',
+      eventsSummary: 'Event collector terakhir',
+      summaryAria: 'Ringkasan pemakaian',
+      metricTotalTitle: 'Total Terakumulasi',
+      metricSince: 'sejak pencatatan',
+      metricDownload: 'Download',
+      metricUpload: 'Upload',
+      metricRangeTitle: 'Rentang Terpilih',
+      metricTodayTitle: 'Hari Ini',
+      metricMonthTitle: 'Bulan Ini',
+      openingTitle: 'Saldo Awal Counter Router',
+      openingDesc: 'Nilai counter router saat pertama dicatat, terpisah dari delta harian.',
+      openingBadgeMissing: 'Belum tercatat',
+      openingBadgeRecorded: 'Tercatat',
+      openingTotalLabel: 'Saldo awal total',
+      openingDateRecorded: 'Dicatat {time}',
+      openingNoteWaiting: 'Menunggu sampel pertama dari router.',
+      openingNoteRecorded: 'Awal periode counter router tidak diketahui.',
+      periodTitle: 'Rentang Pemakaian',
+      periodSummaryDefault: 'Pilih preset atau tanggal mulai dan selesai.',
+      presetAria: 'Preset rentang tanggal',
+      presetToday: 'Hari ini',
+      preset7d: '7 hari',
+      preset30d: '30 hari',
+      presetMonth: 'Bulan ini',
+      presetLastMonth: 'Bulan lalu',
+      presetCustom: 'Rentang bebas',
+      rangeStartLabel: 'Tanggal mulai',
+      rangeEndLabel: 'Tanggal selesai',
+      applyRangeButton: 'Terapkan',
+      dailyTitle: 'Pemakaian Harian',
+      dailySubtitleDefault: 'Delta harian pada rentang terpilih',
+      dailyLegendAria: 'Legenda grafik harian',
+      dailyChartAria: 'Grafik pemakaian harian download dan upload',
+      dailyEmpty: 'Belum ada data pada rentang ini.',
+      hourlyTitle: 'Pemakaian Per Jam',
+      hourlySubtitleDefault: 'Delta per jam pada tanggal terpilih',
+      hourlyLegendAria: 'Legenda grafik per jam',
+      hourlyChartAria: 'Grafik pemakaian per jam download dan upload',
+      hourlyEmpty: 'Belum ada data per jam untuk tanggal ini.',
+      dateLabel: 'Tanggal',
+      monthlyTitle: 'Pemakaian Bulanan',
+      monthlyDesc: 'Ringkasan per bulan kalender, termasuk saldo awal pada bulan pencatatannya.',
+      monthlyLegendAria: 'Legenda grafik bulanan',
+      monthlyChartAria: 'Grafik pemakaian bulanan download dan upload',
+      monthlyEmpty: 'Belum ada data bulanan.',
+      monthlyListAria: 'Tabel ringkasan bulanan',
+      quotaTitle: 'Estimasi Kuota / FUP Manual',
+      quotaDesc: 'Estimasi lokal, bukan sisa kuota resmi penyedia.',
+      quotaBadgeOff: 'Nonaktif',
+      quotaBadgeInTarget: 'Dalam target',
+      quotaBadge80: 'Di atas 80%',
+      quotaBadge90: 'Di atas 90%',
+      quotaBadgeExceeded: 'Melewati target',
+      quotaDisabledText: 'Aktifkan estimasi kuota lewat formulir.',
+      quotaLoading: 'Memuat estimasi kuota...',
+      quotaFormEnabled: 'Tampilkan estimasi kuota',
+      quotaTargetLabel: 'Target kuota',
+      quotaPlaceholder: 'misalnya 500',
+      quotaUnitAria: 'Satuan target kuota',
+      quotaResetLabel: 'Tanggal reset bulanan',
+      quotaResetHint: '1–28 agar aman di semua bulan.',
+      quotaModeLabel: 'Mode hitung',
+      modeTotal: 'Download + upload',
+      modeDownload: 'Download saja',
+      quotaSaveButton: 'Simpan pengaturan',
+      quotaUsedOf: 'terpakai dari target {target} ({percent})',
+      quotaPeriodMode: 'Periode {start} – {end} · mode {mode}',
+      quotaRemaining: 'Sisa estimasi',
+      quotaRemainingExceeded: '0 B (target terlampaui)',
+      quotaAverage: 'Rata-rata harian',
+      quotaAverageValue: '{avg}/hari',
+      quotaProjected: 'Proyeksi akhir periode',
+      quotaDaysRecorded: 'Hari tercatat',
+      quotaDaysRecordedValue: '{days} dari {total} hari',
+      quotaOpeningIncluded: 'Termasuk saldo awal {total} pada periode ini.',
+      quotaWarning80: 'Pemakaian sudah melewati 80% target estimasi.',
+      quotaWarning90: 'Pemakaian sudah melewati 90% target estimasi.',
+      quotaWarningExceeded: 'Pemakaian sudah mencapai atau melewati target estimasi.',
+      quotaLocalNote: 'Estimasi lokal dari counter router.',
+      quotaFormSaving: 'Menyimpan pengaturan...',
+      quotaFormSaved: 'Pengaturan tersimpan.',
+      quotaFormErrorReset: 'Tanggal reset harus 1 sampai 28.',
+      quotaFormErrorTargetNegative: 'Target kuota harus angka tidak negatif.',
+      quotaFormErrorTargetZero: 'Isi target kuota lebih dari 0 untuk mengaktifkan estimasi.',
+      quotaFormErrorTargetLarge: 'Target kuota terlalu besar.',
+      quotaFormErrorSave: 'Gagal menyimpan pengaturan.',
+      toastSaved: 'Pengaturan estimasi kuota tersimpan.',
+      toastRangeRequired: 'Isi tanggal mulai dan selesai.',
+      toastRangeOrder: 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
+      exportTitle: 'Ekspor Data Harian',
+      exportDesc: 'CSV harian berisi byte mentah untuk rentang terpilih.',
+      exportButton: 'Unduh CSV',
+      footerNotePrefix: 'Data disimpan lokal di SQLite. Tanpa telemetry atau aset eksternal. Zona waktu ',
+      footerUpdatedDefault: 'Belum ada pembaruan.',
+      footerUpdatedAt: 'Terakhir diperbarui {time} · sampel terakhir {sample}.',
+      footerSampleNone: 'belum ada',
+      helpButtonAria: 'Bantuan dan penjelasan',
+      helpClose: 'Tutup bantuan',
+      helpTitle: 'Bantuan & Penjelasan',
+      helpIntro: 'Ringkasan cara WanMeter membaca dan menghitung pemakaian internet rumah.',
+      helpSectionCountingTitle: 'Cara perhitungan',
+      helpSectionCountingText: 'Sampel pertama menjadi saldo awal dari counter router. Total adalah baseline periode sebelumnya ditambah counter saat ini. Kenaikan counter dicatat sebagai delta harian dan per jam. Saat counter turun karena reset router, counter terakhir dipindahkan ke baseline sehingga total dan laporan bulanan tidak mengulang dari nol. Wrap 32-bit dihitung melewati batas 2^32.',
+      helpSectionOpeningTitle: 'Saldo awal',
+      helpSectionOpeningText: 'Saldo awal adalah nilai counter router saat pertama kali dibaca dan tidak diklaim sebagai pemakaian satu hari tertentu karena awal periode counter router tidak diketahui. Saldo awal ditampilkan terpisah, dimasukkan sekali pada rentang atau bulan yang memuat tanggal pencatatannya, dan tidak digandakan pada rentang setelahnya.',
+      helpSectionQuotaTitle: 'Estimasi kuota / FUP',
+      helpSectionQuotaText: 'Perhitungan kuota bersifat lokal dari counter router, bukan sisa kuota resmi penyedia. Periode dimulai pada tanggal reset yang dipilih (1–28). Mode download saja atau download + upload dapat dipilih. Rata-rata dan proyeksi dihitung dari hari yang benar-benar tercatat. Ambang peringatan visual adalah 80%, 90%, dan 100%.',
+      helpSectionDataTitle: 'Data dan waktu',
+      helpSectionDataText: 'Data disimpan persisten di SQLite lokal dan tetap ada setelah STB atau router reboot. Tanggal harian mengikuti zona waktu yang dikonfigurasi (default Asia/Jakarta). Delta diatribusikan ke waktu sampel diterima sehingga batas hari bisa meleset maksimal sekitar interval polling. Agregasi harian dan bulanan disimpan permanen; bucket per jam dan event collector mengikuti masa retensi (default 90 hari). Hari tanpa sampel ditampilkan sebagai belum ada data, bukan 0 B.',
+      helpSectionSecurityTitle: 'UPnP dan keamanan',
+      helpSectionSecurityText: 'WanMeter hanya membaca GetTotalBytesReceived dan GetTotalBytesSent; aplikasi tidak pernah membuat atau menghapus port forwarding maupun mengubah konfigurasi router. Dashboard ditujukan untuk LAN tepercaya. Aktifkan autentikasi token/Basic sebelum mengakses dari luar LAN melalui VPN, Tailscale, atau Cloudflare Tunnel + Access; jangan melakukan port forwarding langsung ke dashboard.',
+      helpSectionLimitsTitle: 'Keterbatasan akurasi',
+      helpSectionLimitsText: 'Counter router dapat berbeda dari accounting penyedia karena overhead PPPoE/Ethernet, retransmisi, dan metode pencatatan penyedia. Sebagian router memakai counter 32-bit atau 64-bit dengan akurasi berbeda. Jika STB dan router mati bersamaan, sebagian kecil trafik di sekitar restart dapat hilang atau tercatat dari counter awal router. Data per perangkat tidak tersedia dari counter WAN.',
+      statusOk: 'Collector sehat',
+      statusError: 'Collector error',
+      statusStale: 'Data collector basi',
+      statusNoData: 'Menunggu sampel pertama',
+      pollingSummary: 'Polling router {poll} · refresh dasbor {refresh} · {time} ({tz})',
+      noSampleYet: 'Belum ada sampel',
+      speedLabel: 'Download {down} · Upload {up}',
+      waitingInterval: 'Menunggu interval berikutnya',
+      resetWrapValue: '{reset} reset · {wrap} wrap',
+      notStartedYet: 'Belum mulai',
+      collectorErrorText: 'Error collector: {message}{at}. Data terakhir tetap ditampilkan.',
+      atTime: ' pada {time}',
+      statusNoteNoData: 'Belum ada sampel dari router. Periksa UPnP router atau URL fallback.',
+      statusNoteStale: 'Sampel terakhir lebih lama dari interval polling.',
+      eventOpening: 'Saldo awal',
+      eventReset: 'Reset',
+      eventWrap: 'Wrap',
+      eventError: 'Error',
+      eventRecovery: 'Pulih',
+      noDataYet: 'Belum ada data',
+      totalFootNoData: 'Belum ada data. Menunggu sampel pertama.',
+      totalFootOpening: 'Termasuk saldo awal {total} ({date}).',
+      totalFootDefault: 'Total kumulatif counter router dan catatan lokal.',
+      rangeFootNoData: '{start} – {end} · belum ada data.',
+      rangeFoot: '{start} – {end} · {days} hari tercatat · rata-rata {avg}/hari{suffix}',
+      includingOpeningSuffix: ' · termasuk saldo awal',
+      todayFootNoData: 'Belum ada data untuk hari ini.',
+      todayFootOpening: 'Termasuk saldo awal {total} yang dicatat hari ini.',
+      todayFootDefault: 'Delta hari ini hingga sampel terakhir.',
+      monthFootNoData: 'Belum ada data bulan ini.',
+      monthFootOpening: 'Termasuk saldo awal {total} ({date}) · {days} hari tercatat.',
+      monthFootDefault: '{days} hari tercatat · rata-rata {avg}/hari.',
+      periodSummaryNoData: '{start} – {end} · belum ada data pada rentang ini.',
+      periodSummary: '{start} – {end} · {days} dari {rangeDays} hari tercatat · rata-rata {avg}/hari.',
+      rangeOpeningNotice: 'Rentang ini mencakup saldo awal {total} (download {dl}, upload {ul}) yang dicatat {date}.',
+      dailySubtitle: '{start} – {end} · {days} hari tercatat{suffix}',
+      dailyDeltaSuffix: ' · grafik memakai delta harian',
+      hourlySubtitle: '{date} · {hours} jam tercatat',
+      hourlyOpeningNote: 'Tanggal ini memuat saldo awal {total}; tidak dimasukkan ke grafik per jam.',
+      tooltipNoData: 'Belum ada data',
+      tooltipDailyTotal: 'Total harian',
+      tooltipOpening: 'Saldo awal',
+      tooltipTotal: 'Total',
+      tooltipMonthlyTotal: 'Total bulanan',
+      monthHeaderMonth: 'Bulan',
+      totalLabel: 'Total',
+      monthlyOpeningSub: 'termasuk saldo awal {total}',
+      durationSec: '{value} detik',
+      durationMin: '{value} menit',
+      durationHour: '{value} jam',
+      globalError: 'Gagal memuat data: {msg}. Data terakhir tetap ditampilkan.',
+      authError: 'Autentikasi diperlukan. Muat ulang halaman dan masukkan token/kredensial yang benar.',
+      connectionError: 'tidak dapat terhubung ke server WanMeter'
+    },
+    en: {
+      appTitle: 'Home Internet Usage',
+      navAria: 'Section navigation',
+      navOverview: 'Overview',
+      navStatus: 'Collector Status',
+      navCharts: 'Charts',
+      navMonthly: 'Monthly',
+      navQuota: 'Quota & FUP',
+      navExport: 'Export',
+      prefsTitle: 'Preferences',
+      prefLanguage: 'Language',
+      langID: 'Bahasa Indonesia',
+      langEN: 'English',
+      prefTheme: 'Theme',
+      themeAuto: 'Auto (system)',
+      themeLight: 'Light',
+      themeDark: 'Dark',
+      prefRefresh: 'Auto refresh',
+      refresh5: '5 seconds',
+      refresh15: '15 seconds',
+      refresh30: '30 seconds',
+      refresh60: '1 minute',
+      subtitleText: 'Router WAN counter via read-only UPnP',
+      timezoneWord: 'timezone',
+      statusPillLoading: 'Loading status...',
+      statusTitle: 'Collector Status',
+      statusSubtitleLoading: 'Waiting for collector data...',
+      statusBadgeLoading: 'Loading',
+      statusLastSample: 'Last sample',
+      statusSpeed: 'Last interval speed',
+      statusResetWrap: 'Counter resets / wraps',
+      statusFirst: 'Recording since',
+      eventsSummary: 'Recent collector events',
+      summaryAria: 'Usage summary',
+      metricTotalTitle: 'Total Accumulated',
+      metricSince: 'since recording started',
+      metricDownload: 'Download',
+      metricUpload: 'Upload',
+      metricRangeTitle: 'Selected Range',
+      metricTodayTitle: 'Today',
+      metricMonthTitle: 'This Month',
+      openingTitle: 'Router Counter Opening Balance',
+      openingDesc: 'Router counter value at first reading, kept separate from daily deltas.',
+      openingBadgeMissing: 'Not recorded',
+      openingBadgeRecorded: 'Recorded',
+      openingTotalLabel: 'Opening balance total',
+      openingDateRecorded: 'Recorded {time}',
+      openingNoteWaiting: 'Waiting for the first sample from the router.',
+      openingNoteRecorded: 'The start of the router counter period is unknown.',
+      periodTitle: 'Usage Range',
+      periodSummaryDefault: 'Choose a preset or start and end dates.',
+      presetAria: 'Date range presets',
+      presetToday: 'Today',
+      preset7d: '7 days',
+      preset30d: '30 days',
+      presetMonth: 'This month',
+      presetLastMonth: 'Last month',
+      presetCustom: 'Custom range',
+      rangeStartLabel: 'Start date',
+      rangeEndLabel: 'End date',
+      applyRangeButton: 'Apply',
+      dailyTitle: 'Daily Usage',
+      dailySubtitleDefault: 'Daily delta for the selected range',
+      dailyLegendAria: 'Daily chart legend',
+      dailyChartAria: 'Daily download and upload usage chart',
+      dailyEmpty: 'No data yet for this range.',
+      hourlyTitle: 'Hourly Usage',
+      hourlySubtitleDefault: 'Hourly delta for the selected date',
+      hourlyLegendAria: 'Hourly chart legend',
+      hourlyChartAria: 'Hourly download and upload usage chart',
+      hourlyEmpty: 'No hourly data yet for this date.',
+      dateLabel: 'Date',
+      monthlyTitle: 'Monthly Usage',
+      monthlyDesc: 'Calendar month summary, including opening balance in its recorded month.',
+      monthlyLegendAria: 'Monthly chart legend',
+      monthlyChartAria: 'Monthly download and upload usage chart',
+      monthlyEmpty: 'No monthly data yet.',
+      monthlyListAria: 'Monthly summary table',
+      quotaTitle: 'Manual Quota / FUP Estimate',
+      quotaDesc: 'Local estimate, not the provider official remaining quota.',
+      quotaBadgeOff: 'Disabled',
+      quotaBadgeInTarget: 'Within target',
+      quotaBadge80: 'Above 80%',
+      quotaBadge90: 'Above 90%',
+      quotaBadgeExceeded: 'Over target',
+      quotaDisabledText: 'Enable the quota estimate in the form.',
+      quotaLoading: 'Loading quota estimate...',
+      quotaFormEnabled: 'Show quota estimate',
+      quotaTargetLabel: 'Quota target',
+      quotaPlaceholder: 'e.g. 500',
+      quotaUnitAria: 'Quota target unit',
+      quotaResetLabel: 'Monthly reset day',
+      quotaResetHint: '1–28 so it is valid in every month.',
+      quotaModeLabel: 'Counting mode',
+      modeTotal: 'Download + upload',
+      modeDownload: 'Download only',
+      quotaSaveButton: 'Save settings',
+      quotaUsedOf: 'used of {target} target ({percent})',
+      quotaPeriodMode: 'Period {start} – {end} · mode {mode}',
+      quotaRemaining: 'Estimated remaining',
+      quotaRemainingExceeded: '0 B (target exceeded)',
+      quotaAverage: 'Daily average',
+      quotaAverageValue: '{avg}/day',
+      quotaProjected: 'Projected period end',
+      quotaDaysRecorded: 'Recorded days',
+      quotaDaysRecordedValue: '{days} of {total} days',
+      quotaOpeningIncluded: 'Includes {total} opening balance in this period.',
+      quotaWarning80: 'Usage has passed 80% of the estimated target.',
+      quotaWarning90: 'Usage has passed 90% of the estimated target.',
+      quotaWarningExceeded: 'Usage has reached or exceeded the estimated target.',
+      quotaLocalNote: 'Local estimate from the router counter.',
+      quotaFormSaving: 'Saving settings...',
+      quotaFormSaved: 'Settings saved.',
+      quotaFormErrorReset: 'Reset day must be between 1 and 28.',
+      quotaFormErrorTargetNegative: 'Quota target must be a non-negative number.',
+      quotaFormErrorTargetZero: 'Enter a target greater than 0 to enable the estimate.',
+      quotaFormErrorTargetLarge: 'Quota target is too large.',
+      quotaFormErrorSave: 'Failed to save settings.',
+      toastSaved: 'Quota estimate settings saved.',
+      toastRangeRequired: 'Fill in the start and end dates.',
+      toastRangeOrder: 'End date cannot be before start date.',
+      exportTitle: 'Daily Data Export',
+      exportDesc: 'Daily CSV with raw bytes for the selected range.',
+      exportButton: 'Download CSV',
+      footerNotePrefix: 'Data is stored locally in SQLite. No telemetry or external assets. Timezone ',
+      footerUpdatedDefault: 'Not updated yet.',
+      footerUpdatedAt: 'Last updated {time} · last sample {sample}.',
+      footerSampleNone: 'none yet',
+      helpButtonAria: 'Help and explanations',
+      helpClose: 'Close help',
+      helpTitle: 'Help & Explanations',
+      helpIntro: 'How WanMeter reads and calculates home internet usage.',
+      helpSectionCountingTitle: 'How usage is counted',
+      helpSectionCountingText: 'The first sample becomes the opening balance from the router counter. Total is the previous period baseline plus the current counter. Counter increases are recorded as daily and hourly deltas. When the counter drops due to a router reset, the last counter is moved into the baseline so total and monthly reports continue instead of restarting from zero. A 32-bit wrap is counted across the 2^32 boundary.',
+      helpSectionOpeningTitle: 'Opening balance',
+      helpSectionOpeningText: 'The opening balance is the router counter value at the first reading and is not claimed as one specific day of usage because the start of the router counter period is unknown. It is shown separately, included once in a range or month containing its recorded date, and never duplicated in later ranges.',
+      helpSectionQuotaTitle: 'Quota / FUP estimate',
+      helpSectionQuotaText: 'The quota calculation is a local estimate from the router counter, not the provider official remaining quota. The period starts on the configured reset day (1–28). You can choose download only or download + upload. Average and projection use recorded days only. Visual warning thresholds are 80%, 90%, and 100%.',
+      helpSectionDataTitle: 'Data and time',
+      helpSectionDataText: 'Data is stored persistently in local SQLite and survives STB or router reboots. Daily dates follow the configured timezone (default Asia/Jakarta). Deltas are attributed to the sample receive time, so day boundaries can be off by up to about one polling interval. Daily and monthly aggregates are kept permanently; hourly buckets and collector events follow retention (default 90 days). Days without samples are shown as no data, not 0 B.',
+      helpSectionSecurityTitle: 'UPnP and security',
+      helpSectionSecurityText: 'WanMeter only reads GetTotalBytesReceived and GetTotalBytesSent; it never creates or removes port mappings or changes router configuration. The dashboard is intended for a trusted LAN. Enable token/Basic authentication before remote access through VPN, Tailscale, or Cloudflare Tunnel + Access; do not port-forward the dashboard directly.',
+      helpSectionLimitsTitle: 'Accuracy limitations',
+      helpSectionLimitsText: 'Router counters can differ from provider accounting due to PPPoE/Ethernet overhead, retransmissions, and provider metering methods. Some routers use 32-bit or 64-bit counters with different accuracy. If the STB and router power off together, a small amount of traffic around the restart may be lost or counted from the router initial counter. Per-device data is not available from the WAN counter.',
+      statusOk: 'Collector healthy',
+      statusError: 'Collector error',
+      statusStale: 'Collector data stale',
+      statusNoData: 'Waiting for first sample',
+      pollingSummary: 'Router polling {poll} · dashboard refresh {refresh} · {time} ({tz})',
+      noSampleYet: 'No sample yet',
+      speedLabel: 'Download {down} · Upload {up}',
+      waitingInterval: 'Waiting for next interval',
+      resetWrapValue: '{reset} reset · {wrap} wrap',
+      notStartedYet: 'Not started',
+      collectorErrorText: 'Collector error: {message}{at}. Last known data remains displayed.',
+      atTime: ' at {time}',
+      statusNoteNoData: 'No sample from the router yet. Check router UPnP or fallback URL.',
+      statusNoteStale: 'Last sample is older than the polling interval.',
+      eventOpening: 'Opening balance',
+      eventReset: 'Reset',
+      eventWrap: 'Wrap',
+      eventError: 'Error',
+      eventRecovery: 'Recovered',
+      noDataYet: 'No data yet',
+      totalFootNoData: 'No data yet. Waiting for the first sample.',
+      totalFootOpening: 'Includes opening balance {total} ({date}).',
+      totalFootDefault: 'Cumulative total from router counter and local records.',
+      rangeFootNoData: '{start} – {end} · no data yet.',
+      rangeFoot: '{start} – {end} · {days} recorded days · avg {avg}/day{suffix}',
+      includingOpeningSuffix: ' · including opening balance',
+      todayFootNoData: 'No data yet for today.',
+      todayFootOpening: 'Includes opening balance {total} recorded today.',
+      todayFootDefault: 'Today delta up to the last sample.',
+      monthFootNoData: 'No data yet this month.',
+      monthFootOpening: 'Includes opening balance {total} ({date}) · {days} recorded days.',
+      monthFootDefault: '{days} recorded days · avg {avg}/day.',
+      periodSummaryNoData: '{start} – {end} · no data in this range.',
+      periodSummary: '{start} – {end} · {days} of {rangeDays} days recorded · avg {avg}/day.',
+      rangeOpeningNotice: 'This range includes opening balance {total} (download {dl}, upload {ul}) recorded {date}.',
+      dailySubtitle: '{start} – {end} · {days} recorded days{suffix}',
+      dailyDeltaSuffix: ' · chart uses daily deltas',
+      hourlySubtitle: '{date} · {hours} recorded hours',
+      hourlyOpeningNote: 'This date includes {total} opening balance; not included in the hourly chart.',
+      tooltipNoData: 'No data yet',
+      tooltipDailyTotal: 'Daily total',
+      tooltipOpening: 'Opening balance',
+      tooltipTotal: 'Total',
+      tooltipMonthlyTotal: 'Monthly total',
+      monthHeaderMonth: 'Month',
+      totalLabel: 'Total',
+      monthlyOpeningSub: 'including {total} opening balance',
+      durationSec: '{value} s',
+      durationMin: '{value} min',
+      durationHour: '{value} h',
+      globalError: 'Failed to load data: {msg}. Last known data remains displayed.',
+      authError: 'Authentication required. Reload the page and enter a valid token or credential.',
+      connectionError: 'cannot connect to WanMeter server'
+    }
   };
 
+  var MONTHS = {
+    id: {
+      short: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
+      long: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+    },
+    en: {
+      short: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+      long: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+    }
+  };
+
+  var EVENT_KEYS = {
+    opening: 'eventOpening',
+    reset: 'eventReset',
+    wrap: 'eventWrap',
+    error: 'eventError',
+    recovery: 'eventRecovery'
+  };
+
+  var ALLOWED_REFRESH = [5, 15, 30, 60];
+  var ALLOWED_THEMES = ['auto', 'light', 'dark'];
+
   var state = {
+    lang: 'id',
+    theme: 'auto',
+    refreshSeconds: 60,
     status: null,
     settings: null,
     usage: null,
@@ -33,13 +439,39 @@
     today: '',
     timezone: 'Asia/Jakarta',
     refreshTimer: null,
-    resizeTimer: null,
     formSignature: '',
-    savingQuota: false
+    savingQuota: false,
+    loading: false,
+    hasRendered: false
   };
 
   function $(id) {
     return document.getElementById(id);
+  }
+
+  function t(key, vars) {
+    var dict = I18N[state.lang] || I18N.id;
+    var text = dict[key];
+    if (text === undefined) {
+      text = I18N.id[key];
+    }
+    if (text === undefined) {
+      return key;
+    }
+    if (vars) {
+      text = text.replace(/\{(\w+)\}/g, function (m, name) {
+        return Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : m;
+      });
+    }
+    return text;
+  }
+
+  function locale() {
+    return state.lang === 'en' ? 'en-GB' : 'id-ID';
+  }
+
+  function decimalSep() {
+    return state.lang === 'en' ? '.' : ',';
   }
 
   function pad2(n) {
@@ -57,7 +489,15 @@
     if (s === '' || s === '-0') {
       s = '0';
     }
-    return s.replace('.', ',');
+    return s.replace('.', decimalSep());
+  }
+
+  function formatPlainNumber(value, digits) {
+    var s = Number(value).toFixed(digits);
+    if (s.indexOf('.') >= 0) {
+      s = s.replace(/0+$/, '').replace(/\.$/, '');
+    }
+    return s === '' || s === '-0' ? '0' : s;
   }
 
   function formatBytes(n) {
@@ -109,7 +549,8 @@
     if (!y || !m || !d) {
       return dateStr;
     }
-    return d + ' ' + MONTHS_SHORT[m - 1] + ' ' + y;
+    var months = MONTHS[state.lang] || MONTHS.id;
+    return d + ' ' + months.short[m - 1] + ' ' + y;
   }
 
   function formatMonthID(monthStr) {
@@ -118,7 +559,8 @@
     }
     var y = Number(monthStr.slice(0, 4));
     var m = Number(monthStr.slice(5, 7));
-    return MONTHS_SHORT[m - 1] + ' ' + y;
+    var months = MONTHS[state.lang] || MONTHS.id;
+    return months.short[m - 1] + ' ' + y;
   }
 
   function formatMonthLongID(monthStr) {
@@ -127,7 +569,8 @@
     }
     var y = Number(monthStr.slice(0, 4));
     var m = Number(monthStr.slice(5, 7));
-    return MONTHS_LONG[m - 1] + ' ' + y;
+    var months = MONTHS[state.lang] || MONTHS.id;
+    return months.long[m - 1] + ' ' + y;
   }
 
   function formatDateTime(iso) {
@@ -139,13 +582,13 @@
       return iso;
     }
     try {
-      return new Intl.DateTimeFormat('id-ID', {
+      return new Intl.DateTimeFormat(locale(), {
         dateStyle: 'medium',
         timeStyle: 'medium',
         timeZone: state.timezone || 'Asia/Jakarta'
       }).format(d);
     } catch (e) {
-      return d.toLocaleString('id-ID');
+      return d.toLocaleString(locale());
     }
   }
 
@@ -158,13 +601,13 @@
       return iso;
     }
     try {
-      return new Intl.DateTimeFormat('id-ID', {
+      return new Intl.DateTimeFormat(locale(), {
         dateStyle: 'medium',
         timeStyle: 'short',
         timeZone: state.timezone || 'Asia/Jakarta'
       }).format(d);
     } catch (e) {
-      return d.toLocaleString('id-ID');
+      return d.toLocaleString(locale());
     }
   }
 
@@ -174,13 +617,13 @@
       return '-';
     }
     if (s < 60) {
-      return formatDecimal(s, 1) + ' detik';
+      return t('durationSec', { value: formatDecimal(s, 1) });
     }
     var m = s / 60;
     if (m < 60) {
-      return formatDecimal(m, 1) + ' menit';
+      return t('durationMin', { value: formatDecimal(m, 1) });
     }
-    return formatDecimal(m / 60, 1) + ' jam';
+    return t('durationHour', { value: formatDecimal(m / 60, 1) });
   }
 
   function addDays(dateStr, delta) {
@@ -191,13 +634,6 @@
 
   function monthStart(dateStr) {
     return dateStr.slice(0, 7) + '-01';
-  }
-
-  function monthEnd(dateStr) {
-    var y = Number(dateStr.slice(0, 4));
-    var m = Number(dateStr.slice(5, 7));
-    var last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-    return dateStr.slice(0, 7) + '-' + pad2(last);
   }
 
   function previousMonthRange(dateStr) {
@@ -227,13 +663,117 @@
     }
   }
 
+  function presetLabel(preset) {
+    switch (preset) {
+      case 'today': return t('presetToday');
+      case '7d': return t('preset7d');
+      case '30d': return t('preset30d');
+      case 'month': return t('presetMonth');
+      case 'lastmonth': return t('presetLastMonth');
+      default: return t('presetCustom');
+    }
+  }
+
+  function applyStaticTranslations() {
+    document.documentElement.lang = state.lang;
+    document.title = 'WanMeter - ' + t('appTitle');
+    var nodes = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].textContent = t(nodes[i].getAttribute('data-i18n'));
+    }
+    var placeholders = document.querySelectorAll('[data-i18n-placeholder]');
+    for (var p = 0; p < placeholders.length; p++) {
+      placeholders[p].setAttribute('placeholder', t(placeholders[p].getAttribute('data-i18n-placeholder')));
+    }
+    var arias = document.querySelectorAll('[data-i18n-aria-label]');
+    for (var a = 0; a < arias.length; a++) {
+      arias[a].setAttribute('aria-label', t(arias[a].getAttribute('data-i18n-aria-label')));
+    }
+    var helpBtn = $('help-button');
+    if (helpBtn) {
+      helpBtn.setAttribute('title', t('helpButtonAria'));
+    }
+  }
+
+  function loadPreferences() {
+    try {
+      var lang = localStorage.getItem('wanmeter.lang');
+      if (lang === 'id' || lang === 'en') {
+        state.lang = lang;
+      }
+      var theme = localStorage.getItem('wanmeter.theme');
+      if (ALLOWED_THEMES.indexOf(theme) >= 0) {
+        state.theme = theme;
+      }
+      var refresh = parseInt(localStorage.getItem('wanmeter.refresh'), 10);
+      if (ALLOWED_REFRESH.indexOf(refresh) >= 0) {
+        state.refreshSeconds = refresh;
+      }
+    } catch (e) {
+      // localStorage may be unavailable; use defaults
+    }
+  }
+
+  function savePreference(key, value) {
+    try {
+      localStorage.setItem(key, String(value));
+    } catch (e) {
+      // ignore storage errors
+    }
+  }
+
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    if (state.hasRendered) {
+      renderCharts();
+    }
+  }
+
+  function setLanguage(lang) {
+    state.lang = lang === 'en' ? 'en' : 'id';
+    savePreference('wanmeter.lang', state.lang);
+    $('language-select').value = state.lang;
+    applyStaticTranslations();
+    renderPeriod(); // refresh preset labels even when data absent
+    var formMsg = $('quota-form-message');
+    formMsg.textContent = '';
+    formMsg.className = 'form-message';
+    if (state.status) {
+      renderAll();
+    }
+  }
+
+  function setTheme(theme) {
+    if (ALLOWED_THEMES.indexOf(theme) < 0) {
+      theme = 'auto';
+    }
+    state.theme = theme;
+    savePreference('wanmeter.theme', theme);
+    $('theme-select').value = theme;
+    applyTheme();
+  }
+
+  function setRefresh(seconds) {
+    var n = parseInt(seconds, 10);
+    if (ALLOWED_REFRESH.indexOf(n) < 0) {
+      n = 60;
+    }
+    state.refreshSeconds = n;
+    savePreference('wanmeter.refresh', n);
+    $('refresh-select').value = String(n);
+    scheduleRefresh();
+    if (state.status) {
+      renderStatus();
+    }
+  }
+
   async function api(path, options) {
     var opts = Object.assign({ cache: 'no-store', credentials: 'same-origin' }, options || {});
     var res;
     try {
       res = await fetch(path, opts);
     } catch (e) {
-      throw new Error('tidak dapat terhubung ke server WanMeter');
+      throw new Error(t('connectionError'));
     }
     if (!res.ok) {
       var message = 'HTTP ' + res.status;
@@ -266,11 +806,12 @@
       el.textContent = '';
       return;
     }
-    var msg = err.message || 'kesalahan tidak dikenal';
+    var msg = err.message || 'error';
     if (err.status === 401) {
-      msg = 'Autentikasi diperlukan. Muat ulang halaman dan masukkan token/kredensial yang benar.';
+      el.textContent = t('authError');
+    } else {
+      el.textContent = t('globalError', { msg: msg });
     }
-    el.textContent = 'Gagal memuat data: ' + msg + '. Data terakhir yang tersimpan tetap ditampilkan bila tersedia.';
     el.hidden = false;
   }
 
@@ -300,7 +841,7 @@
       el.textContent = formatBytes(value);
       el.classList.remove('no-data');
     } else {
-      el.textContent = 'Belum ada data';
+      el.textContent = t('noDataYet');
       el.classList.add('no-data');
     }
   }
@@ -311,45 +852,54 @@
   }
 
   async function refreshAll(initial) {
-    var status = await api('/api/status');
-    state.status = status;
-    var newToday = status.local_date || state.today;
-    if (!state.today && newToday) {
-      state.today = newToday;
-      state.preset = 'today';
-      state.range = computePresetRange('today', newToday);
-      state.hourlyDate = newToday;
-    } else if (newToday && newToday !== state.today) {
-      var oldToday = state.today;
-      state.today = newToday;
-      if (state.preset !== 'custom') {
-        state.range = computePresetRange(state.preset, newToday);
-      }
-      if (state.hourlyDate === oldToday || !state.hourlyDate) {
-        state.hourlyDate = newToday;
-      }
+    if (state.loading) {
+      return;
     }
-    state.timezone = status.timezone || state.timezone;
-    var qs = 'start=' + encodeURIComponent(state.range.start) + '&end=' + encodeURIComponent(state.range.end);
-    var hourDate = state.hourlyDate || state.today;
-    var results = await Promise.all([
-      api('/api/usage?' + qs),
-      api('/api/usage/daily?' + qs),
-      api('/api/usage/hourly?date=' + encodeURIComponent(hourDate)),
-      api('/api/usage/monthly'),
-      api('/api/settings'),
-      api('/api/quota')
-    ]);
-    state.usage = results[0];
-    state.daily = results[1];
-    state.hourly = results[2];
-    state.monthly = results[3];
-    state.settings = results[4];
-    state.quota = results[5];
-    showGlobalError(null);
+    state.loading = true;
+    try {
+      var status = await api('/api/status');
+      state.status = status;
+      var newToday = status.local_date || state.today;
+      if (!state.today && newToday) {
+        state.today = newToday;
+        state.preset = 'today';
+        state.range = computePresetRange('today', newToday);
+        state.hourlyDate = newToday;
+      } else if (newToday && newToday !== state.today) {
+        var oldToday = state.today;
+        state.today = newToday;
+        if (state.preset !== 'custom') {
+          state.range = computePresetRange(state.preset, newToday);
+        }
+        if (state.hourlyDate === oldToday || !state.hourlyDate) {
+          state.hourlyDate = newToday;
+        }
+      }
+      state.timezone = status.timezone || state.timezone;
+      var qs = 'start=' + encodeURIComponent(state.range.start) + '&end=' + encodeURIComponent(state.range.end);
+      var hourDate = state.hourlyDate || state.today;
+      var results = await Promise.all([
+        api('/api/usage?' + qs),
+        api('/api/usage/daily?' + qs),
+        api('/api/usage/hourly?date=' + encodeURIComponent(hourDate)),
+        api('/api/usage/monthly'),
+        api('/api/settings'),
+        api('/api/quota')
+      ]);
+      state.usage = results[0];
+      state.daily = results[1];
+      state.hourly = results[2];
+      state.monthly = results[3];
+      state.settings = results[4];
+      state.quota = results[5];
+      state.hasRendered = true;
+      showGlobalError(null);
+    } finally {
+      state.loading = false;
+    }
     renderAll();
     if (initial) {
-      scheduleRefresh(status.poll_interval_seconds);
+      scheduleRefresh();
     }
   }
 
@@ -374,20 +924,16 @@
     renderHourlyChart();
   }
 
-  function scheduleRefresh(seconds) {
+  function scheduleRefresh() {
     clearTimeout(state.refreshTimer);
-    var s = Number(seconds);
-    if (!isFinite(s) || s < 10) {
-      s = 60;
-    }
-    var delay = Math.max(15000, s * 1000);
+    var delay = Math.max(5000, state.refreshSeconds * 1000);
     state.refreshTimer = setTimeout(async function () {
       try {
         await refreshAll(false);
       } catch (e) {
         showGlobalError(e);
       } finally {
-        scheduleRefresh(state.status && state.status.poll_interval_seconds ? state.status.poll_interval_seconds : 60);
+        scheduleRefresh();
       }
     }, delay);
   }
@@ -415,50 +961,51 @@
     var pillText = $('collector-pill-text');
     var badge = $('status-badge');
     var subtitle = $('status-subtitle');
-    var stateTitle = 'Memuat';
+    var stateTitle = t('statusNoData');
     var pillClass = 'loading';
     var badgeClass = 'badge-neutral';
     if (stateName === 'ok') {
-      stateTitle = 'Collector sehat';
+      stateTitle = t('statusOk');
       pillClass = 'ok';
       badgeClass = 'badge-ok';
     } else if (stateName === 'error') {
-      stateTitle = 'Collector error';
+      stateTitle = t('statusError');
       pillClass = 'error';
       badgeClass = 'badge-danger';
     } else if (stateName === 'stale') {
-      stateTitle = 'Data collector basi';
+      stateTitle = t('statusStale');
       pillClass = 'stale';
       badgeClass = 'badge-warn';
-    } else {
-      stateTitle = 'Menunggu sampel pertama';
-      pillClass = 'loading';
-      badgeClass = 'badge-neutral';
     }
     pill.dataset.state = pillClass;
     pillText.textContent = stateTitle;
     badge.textContent = stateTitle;
     badge.className = 'badge ' + badgeClass;
-    subtitle.textContent = 'Polling setiap ' + formatDuration(st.poll_interval_seconds) +
-      ' · waktu lokal ' + (st.local_time || '-') + ' (' + (st.timezone || state.timezone) + ')';
+    subtitle.textContent = t('pollingSummary', {
+      poll: formatDuration(st.poll_interval_seconds),
+      refresh: formatDuration(state.refreshSeconds),
+      time: st.local_time || '-',
+      tz: st.timezone || state.timezone
+    });
 
-    setText('status-last-sample', st.last_sample_at ? formatDateTimeShort(st.last_sample_at) : 'Belum ada sampel');
+    setText('status-last-sample', st.last_sample_at ? formatDateTimeShort(st.last_sample_at) : t('noSampleYet'));
     if (st.has_data && st.last_interval_seconds > 0) {
-      setText('status-speed', 'Download ' + formatMbps(st.last_interval_speed.download_mbps) +
-        ' · Upload ' + formatMbps(st.last_interval_speed.upload_mbps));
+      setText('status-speed', t('speedLabel', {
+        down: formatMbps(st.last_interval_speed.download_mbps),
+        up: formatMbps(st.last_interval_speed.upload_mbps)
+      }));
     } else if (st.has_data) {
-      setText('status-speed', 'Menunggu interval berikutnya');
+      setText('status-speed', t('waitingInterval'));
     } else {
       setText('status-speed', '-');
     }
-    setText('status-reset-wrap', String(st.reset_count || 0) + ' reset · ' + String(st.wrap_count || 0) + ' wrap');
-    setText('status-first', st.first_recorded_at ? formatDateTimeShort(st.first_recorded_at) : 'Belum mulai');
+    setText('status-reset-wrap', t('resetWrapValue', { reset: String(st.reset_count || 0), wrap: String(st.wrap_count || 0) }));
+    setText('status-first', st.first_recorded_at ? formatDateTimeShort(st.first_recorded_at) : t('notStartedYet'));
 
     var errorEl = $('collector-error');
     if (st.last_error) {
-      errorEl.textContent = 'Error collector: ' + st.last_error +
-        (st.last_error_at ? ' (' + formatDateTime(st.last_error_at) + ')' : '') +
-        '. Dashboard tetap menampilkan data terakhir yang tersimpan.';
+      var at = st.last_error_at ? t('atTime', { time: formatDateTime(st.last_error_at) }) : '';
+      errorEl.textContent = t('collectorErrorText', { message: st.last_error, at: at });
       errorEl.hidden = false;
     } else {
       errorEl.hidden = true;
@@ -466,10 +1013,10 @@
     }
     var note = $('status-note');
     if (stateName === 'no_data' && !st.last_error) {
-      note.textContent = 'Collector belum menerima sampel pertama dari router. Periksa UPnP router dan konfigurasi URL fallback bila perlu.';
+      note.textContent = t('statusNoteNoData');
       note.hidden = false;
     } else if (stateName === 'stale') {
-      note.textContent = 'Sampel terakhir lebih lama dari interval polling yang diharapkan. Collector akan mencoba lagi pada jadwal berikutnya.';
+      note.textContent = t('statusNoteStale');
       note.hidden = false;
     } else {
       note.hidden = true;
@@ -487,7 +1034,7 @@
         var when = document.createElement('span');
         when.textContent = formatDateTimeShort(ev.timestamp);
         var what = document.createElement('span');
-        var label = EVENT_LABELS[ev.type] || ev.type;
+        var label = t(EVENT_KEYS[ev.type] || ev.type);
         if (ev.direction) {
           label += ' (' + ev.direction + ')';
         }
@@ -513,40 +1060,44 @@
     setMetric('total-value', u.total_accumulated.total, hasData);
     setSplit('total', u.total_accumulated, hasData);
     if (!hasData) {
-      setText('total-foot', 'Belum ada data. Menunggu sampel pertama dari counter router.');
+      setText('total-foot', t('totalFootNoData'));
     } else if (openingKnown) {
-      setText('total-foot', 'Termasuk saldo awal ' + formatBytes(opening.total) + ' yang dicatat ' + formatDateID(opening.recorded_date) + '.');
+      setText('total-foot', t('totalFootOpening', {
+        total: formatBytes(opening.total),
+        date: formatDateID(opening.recorded_date)
+      }));
     } else {
-      setText('total-foot', 'Total kumulatif dari counter router dan catatan lokal.');
+      setText('total-foot', t('totalFootDefault'));
     }
 
     var r = u.range;
-    setText('range-tag', PRESET_LABELS[state.preset] || 'Rentang');
+    setText('range-tag', presetLabel(state.preset));
     var rangeHasData = r.days_recorded > 0;
     setMetric('range-value', r.total.total, rangeHasData);
     setSplit('range', rangeHasData ? r.total : { received: 0, sent: 0 }, rangeHasData);
     if (!rangeHasData) {
-      setText('range-foot', formatDateID(r.start) + ' - ' + formatDateID(r.end) + ' · belum ada hari tercatat.');
+      setText('range-foot', t('rangeFootNoData', { start: formatDateID(r.start), end: formatDateID(r.end) }));
     } else {
-      var foot = formatDateID(r.start) + ' - ' + formatDateID(r.end) + ' · ' +
-        r.days_recorded + ' hari tercatat · rata-rata ' + formatBytes(r.average_per_day.total) + '/hari';
-      if (r.opening_included) {
-        foot += ' · termasuk saldo awal';
-      }
-      setText('range-foot', foot);
+      setText('range-foot', t('rangeFoot', {
+        start: formatDateID(r.start),
+        end: formatDateID(r.end),
+        days: r.days_recorded,
+        avg: formatBytes(r.average_per_day.total),
+        suffix: r.opening_included ? t('includingOpeningSuffix') : ''
+      }));
     }
 
-    var t = u.today;
-    setText('today-date', formatDateID(t.start));
-    var todayHasData = t.days_recorded > 0;
-    setMetric('today-value', t.total.total, todayHasData);
-    setSplit('today', todayHasData ? t.total : { received: 0, sent: 0 }, todayHasData);
+    var today = u.today;
+    setText('today-date', formatDateID(today.start));
+    var todayHasData = today.days_recorded > 0;
+    setMetric('today-value', today.total.total, todayHasData);
+    setSplit('today', todayHasData ? today.total : { received: 0, sent: 0 }, todayHasData);
     if (!todayHasData) {
-      setText('today-foot', 'Belum ada data untuk hari ini.');
-    } else if (t.opening_included) {
-      setText('today-foot', 'Termasuk saldo awal ' + formatBytes(t.opening.total) + ' yang dicatat hari ini.');
+      setText('today-foot', t('todayFootNoData'));
+    } else if (today.opening_included) {
+      setText('today-foot', t('todayFootOpening', { total: formatBytes(today.opening.total) }));
     } else {
-      setText('today-foot', 'Delta tercatat hari ini hingga sampel terakhir.');
+      setText('today-foot', t('todayFootDefault'));
     }
 
     var m = u.month;
@@ -555,12 +1106,18 @@
     setMetric('month-value', m.total.total, monthHasData);
     setSplit('month', monthHasData ? m.total : { received: 0, sent: 0 }, monthHasData);
     if (!monthHasData) {
-      setText('month-foot', 'Belum ada data pada bulan kalender ini.');
+      setText('month-foot', t('monthFootNoData'));
     } else if (m.opening_included) {
-      setText('month-foot', 'Termasuk saldo awal ' + formatBytes(m.opening.total) + ' yang dicatat ' + formatDateID(opening.recorded_date) + ' · ' +
-        m.days_recorded + ' hari tercatat.');
+      setText('month-foot', t('monthFootOpening', {
+        total: formatBytes(m.opening.total),
+        date: formatDateID(opening.recorded_date),
+        days: m.days_recorded
+      }));
     } else {
-      setText('month-foot', m.days_recorded + ' hari tercatat · rata-rata ' + formatBytes(m.average_per_day.total) + '/hari.');
+      setText('month-foot', t('monthFootDefault', {
+        days: m.days_recorded,
+        avg: formatBytes(m.average_per_day.total)
+      }));
     }
   }
 
@@ -572,33 +1129,33 @@
     var op = u.opening || {};
     var badge = $('opening-badge');
     if (op.known) {
-      badge.textContent = 'Tercatat';
+      badge.textContent = t('openingBadgeRecorded');
       badge.className = 'badge badge-info';
       setText('opening-total', formatBytes(op.total));
       setText('opening-download', formatBytes(op.received));
       setText('opening-upload', formatBytes(op.sent));
-      setText('opening-date', 'Dicatat ' + formatDateTime(op.recorded_at));
-      setText('opening-note', 'Saldo awal adalah nilai counter router saat pertama kali dibaca dan tidak diklaim sebagai pemakaian satu hari tertentu. Awal periode counter router tidak diketahui; saldo awal disimpan terpisah dari delta harian.');
+      setText('opening-date', t('openingDateRecorded', { time: formatDateTime(op.recorded_at) }));
+      setText('opening-note', t('openingNoteRecorded'));
     } else {
-      badge.textContent = 'Belum tercatat';
+      badge.textContent = t('openingBadgeMissing');
       badge.className = 'badge badge-neutral';
       setText('opening-total', '-');
       setText('opening-download', '-');
       setText('opening-upload', '-');
       setText('opening-date', '');
-      setText('opening-note', 'Menunggu sampel pertama dari router. Saldo awal akan diambil otomatis dari counter router saat sampel pertama berhasil.');
+      setText('opening-note', t('openingNoteWaiting'));
     }
   }
 
   function renderPeriod() {
+    var buttons = document.querySelectorAll('[data-preset]');
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].classList.toggle('active', buttons[i].getAttribute('data-preset') === state.preset);
+      buttons[i].textContent = presetLabel(buttons[i].getAttribute('data-preset'));
+    }
     var u = state.usage;
     if (!u) {
       return;
-    }
-    var buttons = document.querySelectorAll('[data-preset]');
-    for (var i = 0; i < buttons.length; i++) {
-      var active = buttons[i].getAttribute('data-preset') === state.preset;
-      buttons[i].classList.toggle('active', active);
     }
     var startInput = $('start-date');
     var endInput = $('end-date');
@@ -614,17 +1171,27 @@
     }
     var r = u.range;
     if (r.days_recorded > 0) {
-      setText('period-summary', formatDateID(r.start) + ' - ' + formatDateID(r.end) + ' · ' +
-        r.days_recorded + ' hari tercatat dari ' + r.days_in_range + ' hari kalender · rata-rata ' +
-        formatBytes(r.average_per_day.total) + '/hari.');
+      setText('period-summary', t('periodSummary', {
+        start: formatDateID(r.start),
+        end: formatDateID(r.end),
+        days: r.days_recorded,
+        rangeDays: r.days_in_range,
+        avg: formatBytes(r.average_per_day.total)
+      }));
     } else {
-      setText('period-summary', formatDateID(r.start) + ' - ' + formatDateID(r.end) + ' · belum ada data pada rentang ini.');
+      setText('period-summary', t('periodSummaryNoData', {
+        start: formatDateID(r.start),
+        end: formatDateID(r.end)
+      }));
     }
     var noteEl = $('range-opening-note');
     if (r.opening_included && u.opening && u.opening.known) {
-      noteEl.textContent = 'Rentang ini mencakup saldo awal ' + formatBytes(u.opening.total) +
-        ' (download ' + formatBytes(u.opening.received) + ', upload ' + formatBytes(u.opening.sent) +
-        ') yang dicatat pada ' + formatDateID(u.opening.recorded_date) + '. Total rentang sudah memasukkan saldo awal; awal periode counter router tidak diketahui.';
+      noteEl.textContent = t('rangeOpeningNotice', {
+        total: formatBytes(u.opening.total),
+        dl: formatBytes(u.opening.received),
+        ul: formatBytes(u.opening.sent),
+        date: formatDateID(u.opening.recorded_date)
+      });
       noteEl.hidden = false;
     } else {
       noteEl.hidden = true;
@@ -665,7 +1232,7 @@
     if (!gb) {
       $('quota-value').value = '';
     } else {
-      $('quota-value').value = formatDecimal(Math.round(value * 1e6) / 1e6, 6).replace(',', '.');
+      $('quota-value').value = formatPlainNumber(Math.round(value * 1e6) / 1e6, 6);
     }
     $('quota-reset-day').value = String(s.reset_day || 1);
     $('quota-mode').value = s.mode === 'download' ? 'download' : 'total';
@@ -690,56 +1257,55 @@
       return;
     }
     if (!s.quota_enabled) {
-      badge.textContent = 'Nonaktif';
+      badge.textContent = t('quotaBadgeOff');
       badge.className = 'badge badge-neutral';
-      display.innerHTML = '<p class="muted">Estimasi kuota nonaktif. Isi target kuota dan tanggal reset di formulir, lalu aktifkan untuk melihat pemakaian periode berjalan, sisa estimasi, dan proyeksi.</p>';
+      display.innerHTML = '<p class="muted">' + t('quotaDisabledText') + '</p>';
       return;
     }
     if (!q) {
-      display.innerHTML = '<p class="muted">Memuat estimasi kuota...</p>';
+      display.innerHTML = '<p class="muted">' + t('quotaLoading') + '</p>';
       return;
     }
     var warning = q.warning_level || 'ok';
     var warningText = '';
-    var badgeText = 'Dalam target';
+    var badgeText = t('quotaBadgeInTarget');
     var badgeClass = 'badge-ok';
     if (warning === 'warning80') {
-      badgeText = 'Di atas 80%';
+      badgeText = t('quotaBadge80');
       badgeClass = 'badge-warn';
-      warningText = 'Pemakaian periode berjalan sudah melewati 80% dari target estimasi.';
+      warningText = t('quotaWarning80');
     } else if (warning === 'warning90') {
-      badgeText = 'Di atas 90%';
+      badgeText = t('quotaBadge90');
       badgeClass = 'badge-warn';
-      warningText = 'Pemakaian periode berjalan sudah melewati 90% dari target estimasi.';
+      warningText = t('quotaWarning90');
     } else if (warning === 'exceeded') {
-      badgeText = 'Melewati target';
+      badgeText = t('quotaBadgeExceeded');
       badgeClass = 'badge-danger';
-      warningText = 'Pemakaian periode berjalan sudah mencapai atau melewati target estimasi.';
+      warningText = t('quotaWarningExceeded');
     }
     badge.textContent = badgeText;
     badge.className = 'badge ' + badgeClass;
     var percentClamped = Math.max(0, Math.min(100, Number(q.percent) || 0));
-    var modeLabel = q.mode === 'download' ? 'Download saja' : 'Download + upload';
+    var modeLabel = q.mode === 'download' ? t('modeDownload') : t('modeTotal');
     var html = '';
     html += '<div class="quota-topline">';
     html += '<span class="quota-used">' + formatBytes(q.used_bytes) + '</span>';
-    html += '<span class="quota-target">terpakai dari target ' + formatBytes(q.quota_target_bytes) + ' (' + formatPercent(q.percent) + ')</span>';
+    html += '<span class="quota-target">' + t('quotaUsedOf', { target: formatBytes(q.quota_target_bytes), percent: formatPercent(q.percent) }) + '</span>';
     html += '</div>';
-    html += '<progress class="quota-progress ' + warning + '" max="100" value="' + percentClamped + '" aria-label="Persentase estimasi kuota terpakai"></progress>';
-    html += '<p class="muted small">Periode berjalan ' + formatDateID(q.period_start) + ' - ' + formatDateID(q.period_end) + ' · mode ' + modeLabel + '</p>';
+    html += '<progress class="quota-progress ' + warning + '" max="100" value="' + percentClamped + '" aria-label="' + t('quotaTitle') + '"></progress>';
+    html += '<p class="muted small">' + t('quotaPeriodMode', { start: formatDateID(q.period_start), end: formatDateID(q.period_end), mode: modeLabel }) + '</p>';
     html += '<div class="quota-meta">';
-    html += '<div class="quota-meta-item"><span class="label">Sisa estimasi</span><strong>' + (warning === 'exceeded' ? '0 B (target terlampaui)' : formatBytes(q.remaining_bytes)) + '</strong></div>';
-    html += '<div class="quota-meta-item"><span class="label">Rata-rata harian</span><strong>' + formatBytes(q.average_per_day) + '/hari</strong></div>';
-    html += '<div class="quota-meta-item"><span class="label">Proyeksi akhir periode</span><strong>' + formatBytes(q.projected_bytes) + '</strong></div>';
-    html += '<div class="quota-meta-item"><span class="label">Hari tercatat</span><strong>' + q.days_recorded + ' dari ' + q.days_in_period + ' hari</strong></div>';
+    html += '<div class="quota-meta-item"><span class="label">' + t('quotaRemaining') + '</span><strong>' + (warning === 'exceeded' ? t('quotaRemainingExceeded') : formatBytes(q.remaining_bytes)) + '</strong></div>';
+    html += '<div class="quota-meta-item"><span class="label">' + t('quotaAverage') + '</span><strong>' + t('quotaAverageValue', { avg: formatBytes(q.average_per_day) }) + '</strong></div>';
+    html += '<div class="quota-meta-item"><span class="label">' + t('quotaProjected') + '</span><strong>' + formatBytes(q.projected_bytes) + '</strong></div>';
+    html += '<div class="quota-meta-item"><span class="label">' + t('quotaDaysRecorded') + '</span><strong>' + t('quotaDaysRecordedValue', { days: q.days_recorded, total: q.days_in_period }) + '</strong></div>';
     html += '</div>';
     if (q.opening_included) {
-      html += '<p class="muted small">Termasuk saldo awal ' + formatBytes(q.opening_bytes.total) + ' yang dicatat pada periode ini.</p>';
+      html += '<p class="muted small">' + t('quotaOpeningIncluded', { total: formatBytes(q.opening_bytes.total) }) + '</p>';
     }
     if (warningText) {
       html += '<div class="quota-warning ' + warning + '">' + warningText + '</div>';
     }
-    html += '<p class="muted small">Estimasi lokal dari counter router, bukan sisa kuota resmi penyedia. Proyeksi dihitung dari rata-rata hari yang benar-benar tercatat.</p>';
     display.innerHTML = html;
   }
 
@@ -755,10 +1321,10 @@
     }
     var header = document.createElement('div');
     header.className = 'month-row month-header';
-    ['Bulan', 'Download', 'Upload', 'Total'].forEach(function (label) {
+    [t('monthHeaderMonth'), t('metricDownload'), t('metricUpload'), t('totalLabel')].forEach(function (label) {
       var cell = document.createElement('span');
       cell.textContent = label;
-      if (label !== 'Bulan') {
+      if (label !== t('monthHeaderMonth')) {
         cell.className = 'num';
       }
       header.appendChild(cell);
@@ -777,7 +1343,7 @@
       if (m.opening_included) {
         var sub = document.createElement('span');
         sub.className = 'sub';
-        sub.textContent = 'termasuk saldo awal ' + formatBytes(m.opening.total);
+        sub.textContent = t('monthlyOpeningSub', { total: formatBytes(m.opening.total) });
         name.appendChild(sub);
       }
       row.appendChild(name);
@@ -795,8 +1361,16 @@
     setText('tz-label', state.timezone);
     setText('footer-tz', state.timezone);
     if (state.status) {
-      setText('footer-updated', 'Terakhir diperbarui ' + formatDateTime(state.status.now) +
-        ' · sampel terakhir ' + (state.status.last_sample_at ? formatDateTime(state.status.last_sample_at) : 'belum ada') + '.');
+      var version = state.status.version || '';
+      if (version) {
+        setText('sidebar-version', 'WanMeter ' + version);
+      }
+      setText('footer-updated', t('footerUpdatedAt', {
+        time: formatDateTime(state.status.now),
+        sample: state.status.last_sample_at ? formatDateTime(state.status.last_sample_at) : t('footerSampleNone')
+      }));
+    } else {
+      setText('footer-updated', t('footerUpdatedDefault'));
     }
   }
 
@@ -812,6 +1386,23 @@
   }
 
   // ---------- Charts ----------
+
+  function chartPalette() {
+    var cs = getComputedStyle(document.documentElement);
+    function val(name, fallback) {
+      var v = cs.getPropertyValue(name).trim();
+      return v || fallback;
+    }
+    return {
+      grid: val('--chart-grid', '#dfe6ef'),
+      text: val('--chart-text', '#6b7a90'),
+      baseline: val('--chart-baseline', '#c5d0de'),
+      hover: val('--chart-hover', 'rgba(37, 99, 235, 0.07)'),
+      marker: val('--chart-marker', '#94a3b8'),
+      download: val('--download', '#2563eb'),
+      upload: val('--upload', '#0f766e')
+    };
+  }
 
   function fitCanvas(canvas) {
     var parent = canvas.parentElement;
@@ -838,7 +1429,6 @@
       }
       var rect = canvas.getBoundingClientRect();
       var x = ev.clientX - rect.left;
-      var y = ev.clientY - rect.top;
       var idx = Math.floor((x - layout.pad.left) / layout.slot);
       if (idx < 0 || idx >= layout.items.length) {
         tooltip.hidden = true;
@@ -892,12 +1482,13 @@
     var ctx = fit.ctx;
     var w = fit.w;
     var h = fit.h;
+    var palette = chartPalette();
     ctx.clearRect(0, 0, w, h);
     if (!items || items.length === 0) {
       canvas._layout = null;
       return;
     }
-    var font = (w < 420 ? 10 : 11) + 'px ' + 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+    var font = (w < 420 ? 10 : 11) + 'px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
     ctx.font = font;
     ctx.lineWidth = 1;
     var maxVal = 0;
@@ -923,22 +1514,19 @@
     var plotW = Math.max(10, w - pad.left - pad.right);
     var plotH = Math.max(10, h - pad.top - pad.bottom);
     var slot = plotW / items.length;
-    var axisColor = '#dfe6ef';
-    var textColor = '#6b7a90';
-    // Horizontal grid + y labels.
+
     for (var g = 0; g <= 4; g++) {
       var gy = pad.top + plotH * (1 - g / 4);
-      ctx.strokeStyle = axisColor;
+      ctx.strokeStyle = palette.grid;
       ctx.beginPath();
       ctx.moveTo(pad.left, Math.round(gy) + 0.5);
       ctx.lineTo(w - pad.right, Math.round(gy) + 0.5);
       ctx.stroke();
-      ctx.fillStyle = textColor;
+      ctx.fillStyle = palette.text;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       ctx.fillText(formatBytes(maxVal * g / 4), pad.left - 6, gy);
     }
-    // Bars.
     var maxBar = items.length <= 3 ? 48 : 26;
     var barW = Math.max(1, Math.min(maxBar, slot * 0.68));
     items.forEach(function (it, i) {
@@ -949,33 +1537,31 @@
       var dlH = dl > 0 ? Math.max(1, dl / maxVal * plotH) : 0;
       var ulH = ul > 0 ? Math.max(1, ul / maxVal * plotH) : 0;
       if (canvas._hover === i) {
-        ctx.fillStyle = 'rgba(37, 99, 235, 0.07)';
+        ctx.fillStyle = palette.hover;
         ctx.fillRect(pad.left + slot * i, pad.top, slot, plotH);
       }
       if (dl > 0) {
-        ctx.fillStyle = '#2563eb';
+        ctx.fillStyle = palette.download;
         ctx.fillRect(x, pad.top + plotH - dlH, barW, dlH);
       }
       if (ul > 0) {
-        ctx.fillStyle = '#0f766e';
+        ctx.fillStyle = palette.upload;
         var ulBottom = pad.top + plotH - dlH;
         ctx.fillRect(x, ulBottom - ulH, barW, ulH);
       }
       if (dl <= 0 && ul <= 0 && it.recorded) {
-        ctx.fillStyle = '#94a3b8';
+        ctx.fillStyle = palette.marker;
         ctx.fillRect(x, pad.top + plotH - 2, barW, 2);
       }
     });
-    // Baseline.
-    ctx.strokeStyle = '#c5d0de';
+    ctx.strokeStyle = palette.baseline;
     ctx.beginPath();
     ctx.moveTo(pad.left, pad.top + plotH + 0.5);
     ctx.lineTo(w - pad.right, pad.top + plotH + 0.5);
     ctx.stroke();
-    // X labels.
     var maxLabels = Math.max(2, Math.floor(plotW / (w < 420 ? 48 : 60)));
     var step = options.labelStep || Math.max(1, Math.ceil(items.length / maxLabels));
-    ctx.fillStyle = textColor;
+    ctx.fillStyle = palette.text;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     items.forEach(function (it, i) {
@@ -1003,25 +1589,25 @@
   function dailyItemTooltip(day) {
     var html = '<strong>' + formatDateID(day.date) + '</strong>';
     if (!day.recorded) {
-      return html + '<div class="tip-muted">Belum ada data</div>';
+      return html + '<div class="tip-muted">' + t('tooltipNoData') + '</div>';
     }
-    html += '<div class="tip-row"><span class="tip-muted">Download</span><span>' + formatBytes(day.received) + '</span></div>';
-    html += '<div class="tip-row"><span class="tip-muted">Upload</span><span>' + formatBytes(day.sent) + '</span></div>';
-    html += '<div class="tip-row"><span class="tip-muted">Total harian</span><span>' + formatBytes(day.total) + '</span></div>';
+    html += '<div class="tip-row"><span class="tip-muted">' + t('metricDownload') + '</span><span>' + formatBytes(day.received) + '</span></div>';
+    html += '<div class="tip-row"><span class="tip-muted">' + t('metricUpload') + '</span><span>' + formatBytes(day.sent) + '</span></div>';
+    html += '<div class="tip-row"><span class="tip-muted">' + t('tooltipDailyTotal') + '</span><span>' + formatBytes(day.total) + '</span></div>';
     if (day.opening) {
-      html += '<div class="tip-row"><span class="tip-muted">Saldo awal</span><span>' + formatBytes(day.opening.total) + '</span></div>';
+      html += '<div class="tip-row"><span class="tip-muted">' + t('tooltipOpening') + '</span><span>' + formatBytes(day.opening.total) + '</span></div>';
     }
     return html;
   }
 
   function hourlyItemTooltip(date, hour) {
-    var html = '<strong>' + formatDateID(date) + ' · ' + hour.label + '</strong>';
+    var html = '<strong>' + formatDateID(date) + ' · ' + hour.label + ':00</strong>';
     if (!hour.recorded) {
-      return html + '<div class="tip-muted">Belum ada data</div>';
+      return html + '<div class="tip-muted">' + t('tooltipNoData') + '</div>';
     }
-    html += '<div class="tip-row"><span class="tip-muted">Download</span><span>' + formatBytes(hour.received) + '</span></div>';
-    html += '<div class="tip-row"><span class="tip-muted">Upload</span><span>' + formatBytes(hour.sent) + '</span></div>';
-    html += '<div class="tip-row"><span class="tip-muted">Total</span><span>' + formatBytes(hour.total) + '</span></div>';
+    html += '<div class="tip-row"><span class="tip-muted">' + t('metricDownload') + '</span><span>' + formatBytes(hour.received) + '</span></div>';
+    html += '<div class="tip-row"><span class="tip-muted">' + t('metricUpload') + '</span><span>' + formatBytes(hour.sent) + '</span></div>';
+    html += '<div class="tip-row"><span class="tip-muted">' + t('tooltipTotal') + '</span><span>' + formatBytes(hour.total) + '</span></div>';
     return html;
   }
 
@@ -1031,13 +1617,13 @@
     var ul = m.sent + (open ? open.sent : 0);
     var html = '<strong>' + formatMonthLongID(m.month) + '</strong>';
     if (!m.recorded) {
-      return html + '<div class="tip-muted">Belum ada data</div>';
+      return html + '<div class="tip-muted">' + t('tooltipNoData') + '</div>';
     }
-    html += '<div class="tip-row"><span class="tip-muted">Download</span><span>' + formatBytes(dl) + '</span></div>';
-    html += '<div class="tip-row"><span class="tip-muted">Upload</span><span>' + formatBytes(ul) + '</span></div>';
-    html += '<div class="tip-row"><span class="tip-muted">Total bulan</span><span>' + formatBytes(m.total_including_opening) + '</span></div>';
+    html += '<div class="tip-row"><span class="tip-muted">' + t('metricDownload') + '</span><span>' + formatBytes(dl) + '</span></div>';
+    html += '<div class="tip-row"><span class="tip-muted">' + t('metricUpload') + '</span><span>' + formatBytes(ul) + '</span></div>';
+    html += '<div class="tip-row"><span class="tip-muted">' + t('tooltipMonthlyTotal') + '</span><span>' + formatBytes(m.total_including_opening) + '</span></div>';
     if (open) {
-      html += '<div class="tip-row"><span class="tip-muted">Saldo awal</span><span>' + formatBytes(open.total) + '</span></div>';
+      html += '<div class="tip-row"><span class="tip-muted">' + t('tooltipOpening') + '</span><span>' + formatBytes(open.total) + '</span></div>';
     }
     return html;
   }
@@ -1051,11 +1637,15 @@
       return;
     }
     var recordedDays = (data.days || []).filter(function (d) { return d.recorded; }).length;
-    subtitle.textContent = formatDateID(data.start) + ' - ' + formatDateID(data.end) + ' · ' +
-      recordedDays + ' hari tercatat' + (data.days && data.days.length > 1 ? ' · grafik memakai delta harian' : '');
+    subtitle.textContent = t('dailySubtitle', {
+      start: formatDateID(data.start),
+      end: formatDateID(data.end),
+      days: recordedDays,
+      suffix: data.days && data.days.length > 1 ? t('dailyDeltaSuffix') : ''
+    });
     if (recordedDays === 0) {
       empty.hidden = false;
-      empty.textContent = 'Belum ada data pada rentang ini.';
+      empty.textContent = t('dailyEmpty');
       canvas._layout = null;
       var fit = fitCanvas(canvas);
       fit.ctx.clearRect(0, 0, fit.w, fit.h);
@@ -1089,11 +1679,10 @@
       return;
     }
     var recorded = (data.hours || []).filter(function (h) { return h.recorded; }).length;
-    subtitle.textContent = formatDateID(data.date) + ' · ' + recorded + ' jam tercatat';
+    subtitle.textContent = t('hourlySubtitle', { date: formatDateID(data.date), hours: recorded });
     if (note) {
       if (data.opening) {
-        note.textContent = 'Tanggal ini mencatat saldo awal ' + formatBytes(data.opening.total) +
-          '. Saldo awal ditampilkan terpisah dan tidak dimasukkan ke grafik per jam.';
+        note.textContent = t('hourlyOpeningNote', { total: formatBytes(data.opening.total) });
         note.hidden = false;
       } else {
         note.hidden = true;
@@ -1102,7 +1691,7 @@
     }
     if (recorded === 0) {
       empty.hidden = false;
-      empty.textContent = 'Belum ada data per jam untuk tanggal ini.';
+      empty.textContent = t('hourlyEmpty');
       canvas._layout = null;
       var fit = fitCanvas(canvas);
       fit.ctx.clearRect(0, 0, fit.w, fit.h);
@@ -1139,7 +1728,7 @@
     });
     if (visible.length === 0) {
       empty.hidden = false;
-      empty.textContent = 'Belum ada data bulanan.';
+      empty.textContent = t('monthlyEmpty');
       canvas._layout = null;
       var fit = fitCanvas(canvas);
       fit.ctx.clearRect(0, 0, fit.w, fit.h);
@@ -1188,11 +1777,11 @@
     var start = $('start-date').value;
     var end = $('end-date').value;
     if (!start || !end) {
-      showToast('Isi tanggal mulai dan selesai.');
+      showToast(t('toastRangeRequired'));
       return;
     }
     if (start > end) {
-      showToast('Tanggal selesai tidak boleh sebelum tanggal mulai.');
+      showToast(t('toastRangeOrder'));
       return;
     }
     state.range = { start: start, end: end };
@@ -1232,25 +1821,25 @@
     var resetDay = Number($('quota-reset-day').value);
     var mode = $('quota-mode').value;
     if (!isFinite(resetDay) || resetDay < 1 || resetDay > 28 || Math.floor(resetDay) !== resetDay) {
-      quotaFormMessage('Tanggal reset harus bilangan bulat 1 sampai 28.', 'error');
+      quotaFormMessage(t('quotaFormErrorReset'), 'error');
       return;
     }
     var value = rawValue === '' ? 0 : Number(rawValue);
     if (!isFinite(value) || value < 0) {
-      quotaFormMessage('Target kuota harus berupa angka tidak negatif.', 'error');
+      quotaFormMessage(t('quotaFormErrorTargetNegative'), 'error');
       return;
     }
     if (enabled && value <= 0) {
-      quotaFormMessage('Isi target kuota lebih dari 0 untuk mengaktifkan estimasi.', 'error');
+      quotaFormMessage(t('quotaFormErrorTargetZero'), 'error');
       return;
     }
     var gb = unit === 'TB' ? value * 1000 : value;
     if (gb > 1000000) {
-      quotaFormMessage('Target kuota terlalu besar.', 'error');
+      quotaFormMessage(t('quotaFormErrorTargetLarge'), 'error');
       return;
     }
     state.savingQuota = true;
-    quotaFormMessage('Menyimpan pengaturan...', '');
+    quotaFormMessage(t('quotaFormSaving'), '');
     try {
       var saved = await api('/api/settings', {
         method: 'PUT',
@@ -1267,8 +1856,8 @@
       state.formSignature = '';
       renderQuotaForm(true);
       renderQuotaDisplay();
-      quotaFormMessage('Pengaturan tersimpan.', 'ok');
-      showToast('Pengaturan estimasi kuota tersimpan.');
+      quotaFormMessage(t('quotaFormSaved'), 'ok');
+      showToast(t('toastSaved'));
       try {
         var st = await api('/api/status');
         state.status = st;
@@ -1277,9 +1866,35 @@
         // status will refresh on next cycle
       }
     } catch (e) {
-      quotaFormMessage(e.message || 'Gagal menyimpan pengaturan.', 'error');
+      quotaFormMessage(e.message || t('quotaFormErrorSave'), 'error');
     } finally {
       state.savingQuota = false;
+    }
+  }
+
+  function openHelp() {
+    var dialog = $('help-dialog');
+    if (!dialog) {
+      return;
+    }
+    if (typeof dialog.showModal === 'function') {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else {
+      dialog.setAttribute('open', '');
+    }
+  }
+
+  function closeHelp() {
+    var dialog = $('help-dialog');
+    if (!dialog) {
+      return;
+    }
+    if (typeof dialog.close === 'function') {
+      dialog.close();
+    } else {
+      dialog.removeAttribute('open');
     }
   }
 
@@ -1293,12 +1908,53 @@
     $('range-form').addEventListener('submit', handleRangeSubmit);
     $('hourly-date').addEventListener('change', handleHourlyDateChange);
     $('quota-form').addEventListener('submit', handleQuotaSubmit);
+    $('language-select').addEventListener('change', function () {
+      setLanguage(this.value);
+    });
+    $('theme-select').addEventListener('change', function () {
+      setTheme(this.value);
+    });
+    $('refresh-select').addEventListener('change', function () {
+      setRefresh(this.value);
+    });
+    $('help-button').addEventListener('click', openHelp);
+    $('help-close').addEventListener('click', closeHelp);
+    $('help-dialog').addEventListener('click', function (ev) {
+      if (ev.target === this) {
+        closeHelp();
+      }
+    });
+
+    var navLinks = document.querySelectorAll('.nav-link');
+    for (var n = 0; n < navLinks.length; n++) {
+      navLinks[n].addEventListener('click', function () {
+        for (var k = 0; k < navLinks.length; k++) {
+          navLinks[k].classList.remove('active');
+        }
+        this.classList.add('active');
+      });
+    }
+
+    try {
+      var mq = window.matchMedia('(prefers-color-scheme: dark)');
+      if (mq.addEventListener) {
+        mq.addEventListener('change', function () {
+          if (state.theme === 'auto' && state.hasRendered) {
+            renderCharts();
+          }
+        });
+      }
+    } catch (e) {
+      // matchMedia not available
+    }
 
     var resizeTimer = null;
     window.addEventListener('resize', function () {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
-        renderCharts();
+        if (state.hasRendered) {
+          renderCharts();
+        }
       }, 120);
     });
 
@@ -1308,19 +1964,18 @@
   }
 
   async function init() {
+    loadPreferences();
+    $('language-select').value = state.lang;
+    $('theme-select').value = state.theme;
+    $('refresh-select').value = String(state.refreshSeconds);
+    applyStaticTranslations();
+    applyTheme();
     setupEvents();
     try {
       await refreshAll(true);
     } catch (e) {
       showGlobalError(e);
-      state.refreshTimer = setTimeout(async function retry() {
-        try {
-          await refreshAll(true);
-        } catch (err) {
-          showGlobalError(err);
-          state.refreshTimer = setTimeout(retry, 15000);
-        }
-      }, 15000);
+      scheduleRefresh();
     }
   }
 

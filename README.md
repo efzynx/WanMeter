@@ -19,6 +19,9 @@ WanMeter hanya membaca dua counter tersebut. Aplikasi tidak membuat atau menghap
 - Membedakan "belum ada data" dari pemakaian `0 B`.
 - Rata-rata harian dihitung dari hari yang benar-benar tercatat.
 - Dashboard responsif: total terakumulasi, hari ini, bulan ini, rentang bebas, preset Hari ini/7 hari/30 hari/Bulan ini/Bulan lalu, grafik harian, grafik per jam, ringkasan bulanan, status collector, kecepatan interval terakhir, error terakhir, dan estimasi kuota/FUP manual.
+- Bahasa dashboard Indonesia dan English dengan pemilih bahasa (tersimpan di browser).
+- Mode tema terang, gelap, dan otomatis mengikuti sistem, serta pilihan refresh otomatis 5 detik, 15 detik, 30 detik, atau 1 menit (default 1 menit).
+- Sidebar navigasi dan tombol bantuan `?` berisi penjelasan rinci; teks penjelasan di kartu dibuat singkat dan profesional.
 - Format byte adaptif desimal (1000) dengan koma desimal Indonesia: `500 B`, `11 MB`, `16,5 MB`, `5,6 GB`, `1,25 TB`.
 - API JSON dan ekspor CSV harian.
 - Unit systemd dengan user khusus `wanmeter`, hardening, restart otomatis, dan graceful shutdown.

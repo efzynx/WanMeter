@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-theme="auto">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <meta name="description" content="Dashboard pemakaian internet rumah dari counter WAN router melalui UPnP.">
   <title>WanMeter - Penggunaan Internet Rumah</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -11,279 +11,369 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <p class="eyebrow">WanMeter</p>
-        <h1>Penggunaan Internet Rumah</h1>
-        <p class="subtitle">Dicatat dari counter WAN router via UPnP read-only &middot; zona waktu <span id="tz-label">Asia/Jakarta</span></p>
-      </div>
-      <div id="collector-pill" class="collector-pill" data-state="loading" role="status" aria-live="polite">
-        <span class="status-dot" aria-hidden="true"></span>
-        <span id="collector-pill-text">Memuat status&hellip;</span>
-      </div>
-    </header>
-
-    <div id="global-error" class="alert alert-error" role="alert" hidden></div>
-
-    <section class="card status-panel" aria-labelledby="status-title">
-      <div class="panel-head">
-        <div>
-          <h2 id="status-title">Status Collector</h2>
-          <p class="muted" id="status-subtitle">Menunggu data collector&hellip;</p>
-        </div>
-        <span id="status-badge" class="badge badge-neutral">Memuat</span>
-      </div>
-      <div class="status-grid">
-        <div class="status-item">
-          <span class="label">Sampel terakhir</span>
-          <strong id="status-last-sample">&mdash;</strong>
-        </div>
-        <div class="status-item">
-          <span class="label">Kecepatan interval terakhir</span>
-          <strong id="status-speed">&mdash;</strong>
-        </div>
-        <div class="status-item">
-          <span class="label">Reset / wrap counter</span>
-          <strong id="status-reset-wrap">&mdash;</strong>
-        </div>
-        <div class="status-item">
-          <span class="label">Mulai pencatatan</span>
-          <strong id="status-first">&mdash;</strong>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navigasi dan preferensi">
+      <div class="sidebar-brand">
+        <img src="/favicon.svg" alt="" class="sidebar-logo" width="38" height="38">
+        <div class="sidebar-brand-text">
+          <p class="eyebrow">WanMeter</p>
+          <p class="sidebar-title" data-i18n="appTitle">Penggunaan Internet Rumah</p>
         </div>
       </div>
-      <div id="collector-error" class="alert alert-error" role="alert" hidden></div>
-      <p id="status-note" class="muted small" hidden></p>
-      <details id="events-details" class="events-details" hidden>
-        <summary>Event collector terakhir</summary>
-        <ul id="events-list" class="events-list"></ul>
-      </details>
-    </section>
 
-    <main>
-      <section class="summary-grid" aria-label="Ringkasan pemakaian">
-        <article class="card metric-card" id="card-total">
-          <div class="metric-head">
-            <h2>Total Terakumulasi</h2>
-            <span class="metric-tag">sejak pencatatan</span>
-          </div>
-          <p class="metric-main" id="total-value">&mdash;</p>
-          <dl class="metric-split">
-            <div><dt>Download</dt><dd id="total-download">&mdash;</dd></div>
-            <div><dt>Upload</dt><dd id="total-upload">&mdash;</dd></div>
-          </dl>
-          <p class="metric-foot" id="total-foot"></p>
-        </article>
+      <nav class="sidebar-nav" aria-label="Navigasi bagian" data-i18n-aria-label="navAria">
+        <a href="#ringkasan" class="nav-link" data-i18n="navOverview">Ringkasan</a>
+        <a href="#status" class="nav-link" data-i18n="navStatus">Status Collector</a>
+        <a href="#grafik" class="nav-link" data-i18n="navCharts">Grafik</a>
+        <a href="#bulanan" class="nav-link" data-i18n="navMonthly">Bulanan</a>
+        <a href="#kuota" class="nav-link" data-i18n="navQuota">Kuota &amp; FUP</a>
+        <a href="#ekspor" class="nav-link" data-i18n="navExport">Ekspor</a>
+      </nav>
 
-        <article class="card metric-card" id="card-range">
-          <div class="metric-head">
-            <h2>Rentang Terpilih</h2>
-            <span class="metric-tag" id="range-tag">Hari ini</span>
-          </div>
-          <p class="metric-main" id="range-value">&mdash;</p>
-          <dl class="metric-split">
-            <div><dt>Download</dt><dd id="range-download">&mdash;</dd></div>
-            <div><dt>Upload</dt><dd id="range-upload">&mdash;</dd></div>
-          </dl>
-          <p class="metric-foot" id="range-foot"></p>
-        </article>
+      <div class="sidebar-prefs">
+        <h2 class="sidebar-section-title" data-i18n="prefsTitle">Preferensi</h2>
+        <label class="pref-field" for="language-select">
+          <span data-i18n="prefLanguage">Bahasa</span>
+          <select id="language-select" aria-label="Bahasa" data-i18n-aria-label="prefLanguage">
+            <option value="id" data-i18n="langID">Bahasa Indonesia</option>
+            <option value="en" data-i18n="langEN">English</option>
+          </select>
+        </label>
+        <label class="pref-field" for="theme-select">
+          <span data-i18n="prefTheme">Tema</span>
+          <select id="theme-select" aria-label="Tema" data-i18n-aria-label="prefTheme">
+            <option value="auto" data-i18n="themeAuto">Otomatis (sistem)</option>
+            <option value="light" data-i18n="themeLight">Terang</option>
+            <option value="dark" data-i18n="themeDark">Gelap</option>
+          </select>
+        </label>
+        <label class="pref-field" for="refresh-select">
+          <span data-i18n="prefRefresh">Refresh otomatis</span>
+          <select id="refresh-select" aria-label="Interval refresh" data-i18n-aria-label="prefRefresh">
+            <option value="5" data-i18n="refresh5">5 detik</option>
+            <option value="15" data-i18n="refresh15">15 detik</option>
+            <option value="30" data-i18n="refresh30">30 detik</option>
+            <option value="60" data-i18n="refresh60">1 menit</option>
+          </select>
+        </label>
+      </div>
 
-        <article class="card metric-card" id="card-today">
-          <div class="metric-head">
-            <h2>Hari Ini</h2>
-            <span class="metric-tag" id="today-date">&mdash;</span>
-          </div>
-          <p class="metric-main" id="today-value">&mdash;</p>
-          <dl class="metric-split">
-            <div><dt>Download</dt><dd id="today-download">&mdash;</dd></div>
-            <div><dt>Upload</dt><dd id="today-upload">&mdash;</dd></div>
-          </dl>
-          <p class="metric-foot" id="today-foot"></p>
-        </article>
+      <div class="sidebar-footer">
+        <span id="sidebar-version" class="muted small"></span>
+      </div>
+    </aside>
 
-        <article class="card metric-card" id="card-month">
-          <div class="metric-head">
-            <h2>Bulan Ini</h2>
-            <span class="metric-tag" id="month-date">&mdash;</span>
-          </div>
-          <p class="metric-main" id="month-value">&mdash;</p>
-          <dl class="metric-split">
-            <div><dt>Download</dt><dd id="month-download">&mdash;</dd></div>
-            <div><dt>Upload</dt><dd id="month-upload">&mdash;</dd></div>
-          </dl>
-          <p class="metric-foot" id="month-foot"></p>
-        </article>
-      </section>
-
-      <section class="card opening-panel" aria-labelledby="opening-title">
-        <div class="panel-head">
-          <div>
-            <h2 id="opening-title">Saldo Awal Counter Router</h2>
-            <p class="muted small">Pemakaian yang sudah ada di counter router saat pertama kali dibaca. Disimpan terpisah dari delta harian karena awal periode counter router tidak diketahui.</p>
-          </div>
-          <span id="opening-badge" class="badge badge-neutral">Belum tercatat</span>
+    <div class="main-column">
+      <header class="topbar">
+        <div class="brand">
+          <p class="eyebrow">WanMeter</p>
+          <h1 data-i18n="appTitle">Penggunaan Internet Rumah</h1>
+          <p class="subtitle"><span data-i18n="subtitleText">Dicatat dari counter WAN router via UPnP read-only</span> &middot; <span data-i18n="timezoneWord">zona waktu</span> <span id="tz-label">Asia/Jakarta</span></p>
         </div>
-        <div class="opening-grid">
-          <div class="opening-total">
-            <span class="label">Saldo awal total</span>
-            <strong id="opening-total">&mdash;</strong>
-            <span class="muted small" id="opening-date"></span>
+        <div class="topbar-actions">
+          <div id="collector-pill" class="collector-pill" data-state="loading" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="collector-pill-text" data-i18n="statusPillLoading">Memuat status&hellip;</span>
           </div>
-          <div class="opening-split">
-            <div><span class="label">Download</span><strong id="opening-download">&mdash;</strong></div>
-            <div><span class="label">Upload</span><strong id="opening-upload">&mdash;</strong></div>
-          </div>
+          <button type="button" id="help-button" class="btn-help" aria-label="Bantuan dan penjelasan" data-i18n-aria-label="helpButtonAria" title="Bantuan">?</button>
         </div>
-        <p id="opening-note" class="muted small">Menunggu sampel pertama dari router.</p>
-      </section>
+      </header>
 
-      <section class="card period-card" aria-labelledby="period-title">
-        <div class="panel-head">
-          <div>
-            <h2 id="period-title">Rentang Pemakaian</h2>
-            <p class="muted small" id="period-summary">Pilih preset atau tanggal mulai dan selesai.</p>
-          </div>
-        </div>
-        <div class="preset-row" role="group" aria-label="Preset rentang tanggal">
-          <button type="button" class="btn btn-preset" data-preset="today">Hari ini</button>
-          <button type="button" class="btn btn-preset" data-preset="7d">7 hari</button>
-          <button type="button" class="btn btn-preset" data-preset="30d">30 hari</button>
-          <button type="button" class="btn btn-preset" data-preset="month">Bulan ini</button>
-          <button type="button" class="btn btn-preset" data-preset="lastmonth">Bulan lalu</button>
-        </div>
-        <form id="range-form" class="range-form">
-          <label for="start-date">Tanggal mulai</label>
-          <input type="date" id="start-date" name="start" required>
-          <label for="end-date">Tanggal selesai</label>
-          <input type="date" id="end-date" name="end" required>
-          <button type="submit" class="btn btn-primary">Terapkan</button>
-        </form>
-        <div id="range-opening-note" class="notice" hidden></div>
-      </section>
+      <div id="global-error" class="alert alert-error" role="alert" hidden></div>
 
-      <section class="charts-grid">
-        <article class="card chart-card">
-          <div class="chart-head">
+      <main>
+        <section id="status" class="card status-panel" aria-labelledby="status-title">
+          <div class="panel-head">
             <div>
-              <h2>Pemakaian Harian</h2>
-              <p class="muted small" id="daily-chart-subtitle">Delta harian pada rentang terpilih</p>
+              <h2 id="status-title" data-i18n="statusTitle">Status Collector</h2>
+              <p class="muted" id="status-subtitle" data-i18n="statusSubtitleLoading">Menunggu data collector&hellip;</p>
             </div>
-            <div class="legend" aria-label="Legenda grafik harian">
-              <span class="legend-item"><span class="legend-swatch swatch-download"></span>Download</span>
-              <span class="legend-item"><span class="legend-swatch swatch-upload"></span>Upload</span>
+            <span id="status-badge" class="badge badge-neutral" data-i18n="statusBadgeLoading">Memuat</span>
+          </div>
+          <div class="status-grid">
+            <div class="status-item">
+              <span class="label" data-i18n="statusLastSample">Sampel terakhir</span>
+              <strong id="status-last-sample">&mdash;</strong>
+            </div>
+            <div class="status-item">
+              <span class="label" data-i18n="statusSpeed">Kecepatan interval terakhir</span>
+              <strong id="status-speed">&mdash;</strong>
+            </div>
+            <div class="status-item">
+              <span class="label" data-i18n="statusResetWrap">Reset / wrap counter</span>
+              <strong id="status-reset-wrap">&mdash;</strong>
+            </div>
+            <div class="status-item">
+              <span class="label" data-i18n="statusFirst">Mulai pencatatan</span>
+              <strong id="status-first">&mdash;</strong>
             </div>
           </div>
-          <div class="chart-wrap">
-            <canvas id="daily-chart" class="chart-canvas" role="img" aria-label="Grafik pemakaian harian download dan upload"></canvas>
-            <div id="daily-empty" class="empty-state" hidden>Belum ada data pada rentang ini.</div>
-            <div id="daily-tooltip" class="chart-tooltip" hidden></div>
-          </div>
-        </article>
+          <div id="collector-error" class="alert alert-error" role="alert" hidden></div>
+          <p id="status-note" class="muted small" hidden></p>
+          <details id="events-details" class="events-details" hidden>
+            <summary data-i18n="eventsSummary">Event collector terakhir</summary>
+            <ul id="events-list" class="events-list"></ul>
+          </details>
+        </section>
 
-        <article class="card chart-card">
-          <div class="chart-head">
+        <section id="ringkasan" class="summary-grid" aria-label="Ringkasan pemakaian" data-i18n-aria-label="summaryAria">
+          <article class="card metric-card" id="card-total">
+            <div class="metric-head">
+              <h2 data-i18n="metricTotalTitle">Total Terakumulasi</h2>
+              <span class="metric-tag" data-i18n="metricSince">sejak pencatatan</span>
+            </div>
+            <p class="metric-main" id="total-value">&mdash;</p>
+            <dl class="metric-split">
+              <div><dt data-i18n="metricDownload">Download</dt><dd id="total-download">&mdash;</dd></div>
+              <div><dt data-i18n="metricUpload">Upload</dt><dd id="total-upload">&mdash;</dd></div>
+            </dl>
+            <p class="metric-foot" id="total-foot"></p>
+          </article>
+
+          <article class="card metric-card" id="card-range">
+            <div class="metric-head">
+              <h2 data-i18n="metricRangeTitle">Rentang Terpilih</h2>
+              <span class="metric-tag" id="range-tag">Hari ini</span>
+            </div>
+            <p class="metric-main" id="range-value">&mdash;</p>
+            <dl class="metric-split">
+              <div><dt data-i18n="metricDownload">Download</dt><dd id="range-download">&mdash;</dd></div>
+              <div><dt data-i18n="metricUpload">Upload</dt><dd id="range-upload">&mdash;</dd></div>
+            </dl>
+            <p class="metric-foot" id="range-foot"></p>
+          </article>
+
+          <article class="card metric-card" id="card-today">
+            <div class="metric-head">
+              <h2 data-i18n="metricTodayTitle">Hari Ini</h2>
+              <span class="metric-tag" id="today-date">&mdash;</span>
+            </div>
+            <p class="metric-main" id="today-value">&mdash;</p>
+            <dl class="metric-split">
+              <div><dt data-i18n="metricDownload">Download</dt><dd id="today-download">&mdash;</dd></div>
+              <div><dt data-i18n="metricUpload">Upload</dt><dd id="today-upload">&mdash;</dd></div>
+            </dl>
+            <p class="metric-foot" id="today-foot"></p>
+          </article>
+
+          <article class="card metric-card" id="card-month">
+            <div class="metric-head">
+              <h2 data-i18n="metricMonthTitle">Bulan Ini</h2>
+              <span class="metric-tag" id="month-date">&mdash;</span>
+            </div>
+            <p class="metric-main" id="month-value">&mdash;</p>
+            <dl class="metric-split">
+              <div><dt data-i18n="metricDownload">Download</dt><dd id="month-download">&mdash;</dd></div>
+              <div><dt data-i18n="metricUpload">Upload</dt><dd id="month-upload">&mdash;</dd></div>
+            </dl>
+            <p class="metric-foot" id="month-foot"></p>
+          </article>
+        </section>
+
+        <section class="card opening-panel" aria-labelledby="opening-title">
+          <div class="panel-head">
             <div>
-              <h2>Pemakaian Per Jam</h2>
-              <p class="muted small" id="hourly-chart-subtitle">Delta per jam pada tanggal terpilih</p>
+              <h2 id="opening-title" data-i18n="openingTitle">Saldo Awal Counter Router</h2>
+              <p class="muted small" data-i18n="openingDesc">Nilai counter router saat pertama dicatat, terpisah dari delta harian.</p>
             </div>
-            <label class="inline-field" for="hourly-date">
-              <span class="label">Tanggal</span>
-              <input type="date" id="hourly-date">
-            </label>
+            <span id="opening-badge" class="badge badge-neutral" data-i18n="openingBadgeMissing">Belum tercatat</span>
           </div>
-          <div class="legend" aria-label="Legenda grafik per jam">
-            <span class="legend-item"><span class="legend-swatch swatch-download"></span>Download</span>
-            <span class="legend-item"><span class="legend-swatch swatch-upload"></span>Upload</span>
-          </div>
-          <div class="chart-wrap">
-            <canvas id="hourly-chart" class="chart-canvas" role="img" aria-label="Grafik pemakaian per jam download dan upload"></canvas>
-            <div id="hourly-empty" class="empty-state" hidden>Belum ada data per jam untuk tanggal ini.</div>
-            <div id="hourly-tooltip" class="chart-tooltip" hidden></div>
-          </div>
-          <p id="hourly-opening-note" class="muted small" hidden></p>
-        </article>
-      </section>
-
-      <section class="card chart-card monthly-card" aria-labelledby="monthly-title">
-        <div class="chart-head">
-          <div>
-            <h2 id="monthly-title">Pemakaian Bulanan</h2>
-            <p class="muted small">Ringkasan per bulan kalender, termasuk komponen saldo awal pada bulan pencatatannya.</p>
-          </div>
-          <div class="legend" aria-label="Legenda grafik bulanan">
-            <span class="legend-item"><span class="legend-swatch swatch-download"></span>Download</span>
-            <span class="legend-item"><span class="legend-swatch swatch-upload"></span>Upload</span>
-          </div>
-        </div>
-        <div class="chart-wrap chart-wrap-monthly">
-          <canvas id="monthly-chart" class="chart-canvas" role="img" aria-label="Grafik pemakaian bulanan download dan upload"></canvas>
-          <div id="monthly-empty" class="empty-state" hidden>Belum ada data bulanan.</div>
-          <div id="monthly-tooltip" class="chart-tooltip" hidden></div>
-        </div>
-        <div class="month-list" id="monthly-list" aria-label="Tabel ringkasan bulanan"></div>
-      </section>
-
-      <section class="card quota-card" aria-labelledby="quota-title">
-        <div class="panel-head">
-          <div>
-            <h2 id="quota-title">Estimasi Kuota / FUP Manual</h2>
-            <p class="muted small">Estimasi lokal dari counter router, bukan sisa kuota resmi penyedia.</p>
-          </div>
-          <span id="quota-badge" class="badge badge-neutral">Nonaktif</span>
-        </div>
-        <div class="quota-layout">
-          <div class="quota-display" id="quota-display">
-            <p class="muted">Aktifkan estimasi kuota di formulir untuk melihat pemakaian periode berjalan, sisa estimasi, dan proyeksi.</p>
-          </div>
-          <form id="quota-form" class="quota-form">
-            <div class="field field-check">
-              <input type="checkbox" id="quota-enabled" name="quota_enabled">
-              <label for="quota-enabled">Tampilkan estimasi kuota</label>
+          <div class="opening-grid">
+            <div class="opening-total">
+              <span class="label" data-i18n="openingTotalLabel">Saldo awal total</span>
+              <strong id="opening-total">&mdash;</strong>
+              <span class="muted small" id="opening-date"></span>
             </div>
-            <div class="field">
-              <label for="quota-value">Target kuota</label>
-              <div class="input-group">
-                <input type="number" id="quota-value" name="quota_value" min="0" step="any" inputmode="decimal" placeholder="misalnya 500">
-                <select id="quota-unit" name="quota_unit" aria-label="Satuan target kuota">
-                  <option value="GB">GB</option>
-                  <option value="TB">TB</option>
-                </select>
+            <div class="opening-split">
+              <div><span class="label" data-i18n="metricDownload">Download</span><strong id="opening-download">&mdash;</strong></div>
+              <div><span class="label" data-i18n="metricUpload">Upload</span><strong id="opening-upload">&mdash;</strong></div>
+            </div>
+          </div>
+          <p id="opening-note" class="muted small" data-i18n="openingNoteWaiting">Menunggu sampel pertama dari router.</p>
+        </section>
+
+        <section class="card period-card" aria-labelledby="period-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="period-title" data-i18n="periodTitle">Rentang Pemakaian</h2>
+              <p class="muted small" id="period-summary" data-i18n="periodSummaryDefault">Pilih preset atau tanggal mulai dan selesai.</p>
+            </div>
+          </div>
+          <div class="preset-row" role="group" aria-label="Preset rentang tanggal" data-i18n-aria-label="presetAria">
+            <button type="button" class="btn btn-preset" data-preset="today" data-i18n="presetToday">Hari ini</button>
+            <button type="button" class="btn btn-preset" data-preset="7d" data-i18n="preset7d">7 hari</button>
+            <button type="button" class="btn btn-preset" data-preset="30d" data-i18n="preset30d">30 hari</button>
+            <button type="button" class="btn btn-preset" data-preset="month" data-i18n="presetMonth">Bulan ini</button>
+            <button type="button" class="btn btn-preset" data-preset="lastmonth" data-i18n="presetLastMonth">Bulan lalu</button>
+          </div>
+          <form id="range-form" class="range-form">
+            <label for="start-date" data-i18n="rangeStartLabel">Tanggal mulai</label>
+            <input type="date" id="start-date" name="start" required>
+            <label for="end-date" data-i18n="rangeEndLabel">Tanggal selesai</label>
+            <input type="date" id="end-date" name="end" required>
+            <button type="submit" class="btn btn-primary" data-i18n="applyRangeButton">Terapkan</button>
+          </form>
+          <div id="range-opening-note" class="notice" hidden></div>
+        </section>
+
+        <div id="grafik" class="charts-grid">
+          <article class="card chart-card">
+            <div class="chart-head">
+              <div>
+                <h2 data-i18n="dailyTitle">Pemakaian Harian</h2>
+                <p class="muted small" id="daily-chart-subtitle" data-i18n="dailySubtitleDefault">Delta harian pada rentang terpilih</p>
+              </div>
+              <div class="legend" aria-label="Legenda grafik harian" data-i18n-aria-label="dailyLegendAria">
+                <span class="legend-item"><span class="legend-swatch swatch-download"></span><span data-i18n="metricDownload">Download</span></span>
+                <span class="legend-item"><span class="legend-swatch swatch-upload"></span><span data-i18n="metricUpload">Upload</span></span>
               </div>
             </div>
-            <div class="field">
-              <label for="quota-reset-day">Tanggal reset bulanan</label>
-              <input type="number" id="quota-reset-day" name="reset_day" min="1" max="28" step="1" value="1" required>
-              <span class="hint">1 sampai 28 agar aman untuk semua bulan.</span>
+            <div class="chart-wrap">
+              <canvas id="daily-chart" class="chart-canvas" role="img" aria-label="Grafik pemakaian harian download dan upload" data-i18n-aria-label="dailyChartAria"></canvas>
+              <div id="daily-empty" class="empty-state" hidden data-i18n="dailyEmpty">Belum ada data pada rentang ini.</div>
+              <div id="daily-tooltip" class="chart-tooltip" hidden></div>
             </div>
-            <div class="field">
-              <label for="quota-mode">Mode hitung</label>
-              <select id="quota-mode" name="mode">
-                <option value="total">Download + upload</option>
-                <option value="download">Download saja</option>
-              </select>
-            </div>
-            <div class="form-actions">
-              <button type="submit" class="btn btn-primary">Simpan pengaturan</button>
-              <span id="quota-form-message" class="form-message" role="status" aria-live="polite"></span>
-            </div>
-          </form>
-        </div>
-      </section>
+          </article>
 
-      <section class="card export-card" aria-labelledby="export-title">
-        <div>
-          <h2 id="export-title">Ekspor Data Harian</h2>
-          <p class="muted small">Unduh CSV berisi byte mentah per tanggal untuk rentang terpilih, termasuk penanda hari tercatat dan kolom saldo awal.</p>
+          <article class="card chart-card">
+            <div class="chart-head">
+              <div>
+                <h2 data-i18n="hourlyTitle">Pemakaian Per Jam</h2>
+                <p class="muted small" id="hourly-chart-subtitle" data-i18n="hourlySubtitleDefault">Delta per jam pada tanggal terpilih</p>
+              </div>
+              <label class="inline-field" for="hourly-date">
+                <span class="label" data-i18n="dateLabel">Tanggal</span>
+                <input type="date" id="hourly-date">
+              </label>
+            </div>
+            <div class="legend" aria-label="Legenda grafik per jam" data-i18n-aria-label="hourlyLegendAria">
+              <span class="legend-item"><span class="legend-swatch swatch-download"></span><span data-i18n="metricDownload">Download</span></span>
+              <span class="legend-item"><span class="legend-swatch swatch-upload"></span><span data-i18n="metricUpload">Upload</span></span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="hourly-chart" class="chart-canvas" role="img" aria-label="Grafik pemakaian per jam download dan upload" data-i18n-aria-label="hourlyChartAria"></canvas>
+              <div id="hourly-empty" class="empty-state" hidden data-i18n="hourlyEmpty">Belum ada data per jam untuk tanggal ini.</div>
+              <div id="hourly-tooltip" class="chart-tooltip" hidden></div>
+            </div>
+            <p id="hourly-opening-note" class="muted small" hidden></p>
+          </article>
         </div>
-        <a id="export-link" class="btn btn-secondary" href="/api/export.csv" download>Unduh CSV</a>
-      </section>
-    </main>
 
-    <footer class="footer">
-      <p>WanMeter menyimpan data secara lokal di SQLite pada perangkat ini. Tidak ada telemetry, CDN, atau request eksternal. Waktu mengikuti zona <span id="footer-tz">Asia/Jakarta</span>.</p>
-      <p id="footer-updated">Belum ada pembaruan.</p>
-    </footer>
+        <section id="bulanan" class="card chart-card monthly-card" aria-labelledby="monthly-title">
+          <div class="chart-head">
+            <div>
+              <h2 id="monthly-title" data-i18n="monthlyTitle">Pemakaian Bulanan</h2>
+              <p class="muted small" data-i18n="monthlyDesc">Ringkasan per bulan kalender, termasuk saldo awal pada bulan pencatatannya.</p>
+            </div>
+            <div class="legend" aria-label="Legenda grafik bulanan" data-i18n-aria-label="monthlyLegendAria">
+              <span class="legend-item"><span class="legend-swatch swatch-download"></span><span data-i18n="metricDownload">Download</span></span>
+              <span class="legend-item"><span class="legend-swatch swatch-upload"></span><span data-i18n="metricUpload">Upload</span></span>
+            </div>
+          </div>
+          <div class="chart-wrap chart-wrap-monthly">
+            <canvas id="monthly-chart" class="chart-canvas" role="img" aria-label="Grafik pemakaian bulanan download dan upload" data-i18n-aria-label="monthlyChartAria"></canvas>
+            <div id="monthly-empty" class="empty-state" hidden data-i18n="monthlyEmpty">Belum ada data bulanan.</div>
+            <div id="monthly-tooltip" class="chart-tooltip" hidden></div>
+          </div>
+          <div class="month-list" id="monthly-list" aria-label="Tabel ringkasan bulanan" data-i18n-aria-label="monthlyListAria"></div>
+        </section>
+
+        <section id="kuota" class="card quota-card" aria-labelledby="quota-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="quota-title" data-i18n="quotaTitle">Estimasi Kuota / FUP Manual</h2>
+              <p class="muted small" data-i18n="quotaDesc">Estimasi lokal, bukan sisa kuota resmi penyedia.</p>
+            </div>
+            <span id="quota-badge" class="badge badge-neutral" data-i18n="quotaBadgeOff">Nonaktif</span>
+          </div>
+          <div class="quota-layout">
+            <div class="quota-display" id="quota-display">
+              <p class="muted" data-i18n="quotaDisabledText">Aktifkan estimasi kuota lewat formulir.</p>
+            </div>
+            <form id="quota-form" class="quota-form">
+              <div class="field field-check">
+                <input type="checkbox" id="quota-enabled" name="quota_enabled">
+                <label for="quota-enabled" data-i18n="quotaFormEnabled">Tampilkan estimasi kuota</label>
+              </div>
+              <div class="field">
+                <label for="quota-value" data-i18n="quotaTargetLabel">Target kuota</label>
+                <div class="input-group">
+                  <input type="number" id="quota-value" name="quota_value" min="0" step="any" inputmode="decimal" placeholder="misalnya 500" data-i18n-placeholder="quotaPlaceholder">
+                  <select id="quota-unit" name="quota_unit" aria-label="Satuan target kuota" data-i18n-aria-label="quotaUnitAria">
+                    <option value="GB">GB</option>
+                    <option value="TB">TB</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="quota-reset-day" data-i18n="quotaResetLabel">Tanggal reset bulanan</label>
+                <input type="number" id="quota-reset-day" name="reset_day" min="1" max="28" step="1" value="1" required>
+                <span class="hint" data-i18n="quotaResetHint">1–28 agar aman di semua bulan.</span>
+              </div>
+              <div class="field">
+                <label for="quota-mode" data-i18n="quotaModeLabel">Mode hitung</label>
+                <select id="quota-mode" name="mode">
+                  <option value="total" data-i18n="modeTotal">Download + upload</option>
+                  <option value="download" data-i18n="modeDownload">Download saja</option>
+                </select>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" data-i18n="quotaSaveButton">Simpan pengaturan</button>
+                <span id="quota-form-message" class="form-message" role="status" aria-live="polite"></span>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section id="ekspor" class="card export-card" aria-labelledby="export-title">
+          <div>
+            <h2 id="export-title" data-i18n="exportTitle">Ekspor Data Harian</h2>
+            <p class="muted small" data-i18n="exportDesc">CSV harian berisi byte mentah untuk rentang terpilih.</p>
+          </div>
+          <a id="export-link" class="btn btn-secondary" href="/api/export.csv" download data-i18n="exportButton">Unduh CSV</a>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <p><span data-i18n="footerNotePrefix">Data disimpan lokal di SQLite. Tanpa telemetry atau aset eksternal. Zona waktu </span><span id="footer-tz">Asia/Jakarta</span>.</p>
+        <p id="footer-updated" data-i18n="footerUpdatedDefault">Belum ada pembaruan.</p>
+      </footer>
+    </div>
   </div>
+
+  <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
+    <div class="help-head">
+      <h2 id="help-title" data-i18n="helpTitle">Bantuan &amp; Penjelasan</h2>
+      <button type="button" id="help-close" class="btn-help" aria-label="Tutup bantuan" data-i18n-aria-label="helpClose" title="Tutup">&times;</button>
+    </div>
+    <p class="muted small" data-i18n="helpIntro">Ringkasan cara WanMeter membaca dan menghitung pemakaian internet rumah.</p>
+    <div class="help-body">
+      <section class="help-section">
+        <h3 data-i18n="helpSectionCountingTitle">Cara perhitungan</h3>
+        <p data-i18n="helpSectionCountingText">Sampel pertama menjadi saldo awal dari counter router. Total adalah baseline periode sebelumnya ditambah counter saat ini. Kenaikan counter dicatat sebagai delta harian dan per jam. Saat counter turun karena reset router, counter terakhir dipindahkan ke baseline sehingga total dan laporan bulanan tidak mengulang dari nol. Wrap 32-bit dihitung melewati batas 2^32.</p>
+      </section>
+      <section class="help-section">
+        <h3 data-i18n="helpSectionOpeningTitle">Saldo awal</h3>
+        <p data-i18n="helpSectionOpeningText">Saldo awal adalah nilai counter router saat pertama kali dibaca dan tidak diklaim sebagai pemakaian satu hari tertentu karena awal periode counter router tidak diketahui. Saldo awal ditampilkan terpisah, dimasukkan sekali pada rentang atau bulan yang memuat tanggal pencatatannya, dan tidak digandakan pada rentang setelahnya.</p>
+      </section>
+      <section class="help-section">
+        <h3 data-i18n="helpSectionQuotaTitle">Estimasi kuota / FUP</h3>
+        <p data-i18n="helpSectionQuotaText">Perhitungan kuota bersifat lokal dari counter router, bukan sisa kuota resmi penyedia. Periode dimulai pada tanggal reset yang dipilih (1–28). Mode download saja atau download + upload dapat dipilih. Rata-rata dan proyeksi dihitung dari hari yang benar-benar tercatat. Ambang peringatan visual adalah 80%, 90%, dan 100%.</p>
+      </section>
+      <section class="help-section">
+        <h3 data-i18n="helpSectionDataTitle">Data dan waktu</h3>
+        <p data-i18n="helpSectionDataText">Data disimpan persisten di SQLite lokal dan tetap ada setelah STB atau router reboot. Tanggal harian mengikuti zona waktu yang dikonfigurasi (default Asia/Jakarta). Delta diatribusikan ke waktu sampel diterima sehingga batas hari bisa meleset maksimal sekitar interval polling. Agregasi harian dan bulanan disimpan permanen; bucket per jam dan event collector mengikuti masa retensi (default 90 hari). Hari tanpa sampel ditampilkan sebagai belum ada data, bukan 0 B.</p>
+      </section>
+      <section class="help-section">
+        <h3 data-i18n="helpSectionSecurityTitle">UPnP dan keamanan</h3>
+        <p data-i18n="helpSectionSecurityText">WanMeter hanya membaca GetTotalBytesReceived dan GetTotalBytesSent; aplikasi tidak pernah membuat atau menghapus port forwarding maupun mengubah konfigurasi router. Dashboard ditujukan untuk LAN tepercaya. Aktifkan autentikasi token/Basic sebelum mengakses dari luar LAN melalui VPN, Tailscale, atau Cloudflare Tunnel + Access; jangan melakukan port forwarding langsung ke dashboard.</p>
+      </section>
+      <section class="help-section">
+        <h3 data-i18n="helpSectionLimitsTitle">Keterbatasan akurasi</h3>
+        <p data-i18n="helpSectionLimitsText">Counter router dapat berbeda dari accounting penyedia karena overhead PPPoE/Ethernet, retransmisi, dan metode pencatatan penyedia. Sebagian router memakai counter 32-bit atau 64-bit dengan akurasi berbeda. Jika STB dan router mati bersamaan, sebagian kecil trafik di sekitar restart dapat hilang atau tercatat dari counter awal router. Data per perangkat tidak tersedia dari counter WAN.</p>
+      </section>
+    </div>
+  </dialog>
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 </body>
 </html>
