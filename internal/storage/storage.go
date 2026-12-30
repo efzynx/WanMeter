@@ -97,13 +97,14 @@ type Event struct {
 	Delta         int64     `json:"delta,omitempty"`
 }
 
-// Settings is the user-editable quota configuration.
+// Settings is the user-editable configuration stored in the database.
 type Settings struct {
-	Enabled     bool       `json:"quota_enabled"`
-	TargetBytes int64      `json:"quota_target_bytes"`
-	ResetDay    int        `json:"reset_day"`
-	Mode        string     `json:"mode"`
-	UpdatedAt   *time.Time `json:"updated_at,omitempty"`
+	Enabled             bool       `json:"quota_enabled"`
+	TargetBytes         int64      `json:"quota_target_bytes"`
+	ResetDay            int        `json:"reset_day"`
+	Mode                string     `json:"mode"`
+	PollIntervalSeconds int        `json:"poll_interval_seconds"`
+	UpdatedAt           *time.Time `json:"updated_at,omitempty"`
 }
 
 // SampleUpdate is the computed result of one successful counter sample. It is
@@ -255,6 +256,13 @@ var migrations = []migration{
 				updated_at TEXT
 			)`,
 			`INSERT OR IGNORE INTO settings (id) VALUES (1)`,
+		},
+	},
+	{
+		version: 2,
+		name:    "collector poll interval setting",
+		stmts: []string{
+			`ALTER TABLE settings ADD COLUMN poll_interval_seconds INTEGER NOT NULL DEFAULT 0`,
 		},
 	},
 }
@@ -546,8 +554,8 @@ func (s *Store) Settings(ctx context.Context) (Settings, error) {
 	var st Settings
 	var enabled int
 	var upd sql.NullString
-	err := s.db.QueryRowContext(ctx, `SELECT quota_enabled, quota_target_bytes, reset_day, mode, updated_at FROM settings WHERE id = 1`).
-		Scan(&enabled, &st.TargetBytes, &st.ResetDay, &st.Mode, &upd)
+	err := s.db.QueryRowContext(ctx, `SELECT quota_enabled, quota_target_bytes, reset_day, mode, poll_interval_seconds, updated_at FROM settings WHERE id = 1`).
+		Scan(&enabled, &st.TargetBytes, &st.ResetDay, &st.Mode, &st.PollIntervalSeconds, &upd)
 	if err != nil {
 		return st, err
 	}
@@ -562,7 +570,7 @@ func (s *Store) Settings(ctx context.Context) (Settings, error) {
 	return st, nil
 }
 
-// ValidateSettings checks quota settings constraints.
+// ValidateSettings checks settings constraints.
 func ValidateSettings(st Settings) error {
 	if st.ResetDay < 1 || st.ResetDay > 28 {
 		return errors.New("reset_day must be between 1 and 28")
@@ -582,10 +590,13 @@ func ValidateSettings(st Settings) error {
 	if st.Enabled && st.TargetBytes == 0 {
 		return errors.New("quota target must be greater than zero when quota is enabled")
 	}
+	if st.PollIntervalSeconds != 0 && (st.PollIntervalSeconds < 10 || st.PollIntervalSeconds > 3600) {
+		return errors.New("poll_interval_seconds must be 0 (use config) or between 10 and 3600")
+	}
 	return nil
 }
 
-// SaveSettings validates and stores quota settings.
+// SaveSettings validates and stores settings.
 func (s *Store) SaveSettings(ctx context.Context, st Settings, at time.Time) (Settings, error) {
 	if err := ValidateSettings(st); err != nil {
 		return Settings{}, err
@@ -594,8 +605,8 @@ func (s *Store) SaveSettings(ctx context.Context, st Settings, at time.Time) (Se
 	if st.Enabled {
 		enabled = 1
 	}
-	_, err := s.db.ExecContext(ctx, `UPDATE settings SET quota_enabled = ?, quota_target_bytes = ?, reset_day = ?, mode = ?, updated_at = ? WHERE id = 1`,
-		enabled, st.TargetBytes, st.ResetDay, st.Mode, formatTS(at))
+	_, err := s.db.ExecContext(ctx, `UPDATE settings SET quota_enabled = ?, quota_target_bytes = ?, reset_day = ?, mode = ?, poll_interval_seconds = ?, updated_at = ? WHERE id = 1`,
+		enabled, st.TargetBytes, st.ResetDay, st.Mode, st.PollIntervalSeconds, formatTS(at))
 	if err != nil {
 		return Settings{}, err
 	}

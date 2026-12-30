@@ -455,6 +455,46 @@ func TestSettingsAndQuota(t *testing.T) {
 	}
 }
 
+func TestPollIntervalSettingUpdatesSource(t *testing.T) {
+	env := newTestEnv(t, true)
+	current := 60 * time.Second
+	var updated time.Duration
+	env.api.SetPollIntervalProvider(func() time.Duration { return current })
+	env.api.SetPollIntervalUpdater(func(d time.Duration) {
+		updated = d
+		current = d
+	})
+	resp := env.request(t, http.MethodGet, "/api/status", nil, nil)
+	status := decodeJSON(t, resp)
+	if status["poll_interval_seconds"].(float64) != 60 {
+		t.Fatalf("initial poll interval = %v", status["poll_interval_seconds"])
+	}
+	resp = env.request(t, http.MethodPut, "/api/settings", []byte(`{"poll_interval_seconds":10}`), nil)
+	saved := decodeJSON(t, resp)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("put poll interval status %d: %v", resp.StatusCode, saved)
+	}
+	if saved["poll_interval_seconds"].(float64) != 10 || updated != 10*time.Second {
+		t.Fatalf("saved/updated = %v/%s", saved["poll_interval_seconds"], updated)
+	}
+	resp = env.request(t, http.MethodGet, "/api/status", nil, nil)
+	status = decodeJSON(t, resp)
+	if status["poll_interval_seconds"].(float64) != 10 {
+		t.Fatalf("status poll interval after update = %v", status["poll_interval_seconds"])
+	}
+	stored, err := env.store.Settings(context.Background())
+	if err != nil || stored.PollIntervalSeconds != 10 {
+		t.Fatalf("persisted poll interval = %d err=%v", stored.PollIntervalSeconds, err)
+	}
+	for _, bad := range []string{`{"poll_interval_seconds":5}`, `{"poll_interval_seconds":4000}`} {
+		resp := env.request(t, http.MethodPut, "/api/settings", []byte(bad), nil)
+		body := decodeJSON(t, resp)
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Errorf("body %s: status %d, want 400: %v", bad, resp.StatusCode, body)
+		}
+	}
+}
+
 func TestAuthProtectsEndpointsAndWrite(t *testing.T) {
 	env := newTestEnv(t, true)
 	cfg := env.cfg

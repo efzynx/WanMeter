@@ -19,11 +19,12 @@
       themeAuto: 'Otomatis (sistem)',
       themeLight: 'Terang',
       themeDark: 'Gelap',
-      prefRefresh: 'Refresh otomatis',
-      refresh5: '5 detik',
-      refresh15: '15 detik',
-      refresh30: '30 detik',
-      refresh60: '1 menit',
+      prefCollectorInterval: 'Interval collector',
+      poll10: '10 detik',
+      poll30: '30 detik',
+      poll60: '1 menit',
+      pollIntervalSaved: 'Interval collector diubah ke {interval}.',
+      pollIntervalError: 'Gagal mengubah interval collector.',
       subtitleText: 'Counter WAN router via UPnP read-only',
       timezoneWord: 'zona waktu',
       statusPillLoading: 'Memuat status...',
@@ -150,7 +151,7 @@
       statusError: 'Collector error',
       statusStale: 'Data collector basi',
       statusNoData: 'Menunggu sampel pertama',
-      pollingSummary: 'Polling router {poll} · refresh dasbor {refresh} · {time} ({tz})',
+      pollingSummary: 'Polling router {poll} · {time} ({tz})',
       noSampleYet: 'Belum ada sampel',
       speedLabel: 'Download {down} · Upload {up}',
       waitingInterval: 'Menunggu interval berikutnya',
@@ -217,11 +218,12 @@
       themeAuto: 'Auto (system)',
       themeLight: 'Light',
       themeDark: 'Dark',
-      prefRefresh: 'Auto refresh',
-      refresh5: '5 seconds',
-      refresh15: '15 seconds',
-      refresh30: '30 seconds',
-      refresh60: '1 minute',
+      prefCollectorInterval: 'Collector interval',
+      poll10: '10 seconds',
+      poll30: '30 seconds',
+      poll60: '1 minute',
+      pollIntervalSaved: 'Collector interval changed to {interval}.',
+      pollIntervalError: 'Failed to change collector interval.',
       subtitleText: 'Router WAN counter via read-only UPnP',
       timezoneWord: 'timezone',
       statusPillLoading: 'Loading status...',
@@ -348,7 +350,7 @@
       statusError: 'Collector error',
       statusStale: 'Collector data stale',
       statusNoData: 'Waiting for first sample',
-      pollingSummary: 'Router polling {poll} · dashboard refresh {refresh} · {time} ({tz})',
+      pollingSummary: 'Router polling {poll} · {time} ({tz})',
       noSampleYet: 'No sample yet',
       speedLabel: 'Download {down} · Upload {up}',
       waitingInterval: 'Waiting for next interval',
@@ -419,13 +421,15 @@
     recovery: 'eventRecovery'
   };
 
-  var ALLOWED_REFRESH = [5, 15, 30, 60];
+  var ALLOWED_POLL = [10, 30, 60];
   var ALLOWED_THEMES = ['auto', 'light', 'dark'];
 
   var state = {
     lang: 'id',
     theme: 'auto',
-    refreshSeconds: 60,
+    pollIntervalSeconds: 60,
+    pollSelectSynced: false,
+    savingPoll: false,
     status: null,
     settings: null,
     usage: null,
@@ -693,6 +697,9 @@
     if (helpBtn) {
       helpBtn.setAttribute('title', t('helpButtonAria'));
     }
+    if ($('poll-select')) {
+      syncPollSelect(state.pollIntervalSeconds);
+    }
   }
 
   function loadPreferences() {
@@ -705,9 +712,9 @@
       if (ALLOWED_THEMES.indexOf(theme) >= 0) {
         state.theme = theme;
       }
-      var refresh = parseInt(localStorage.getItem('wanmeter.refresh'), 10);
-      if (ALLOWED_REFRESH.indexOf(refresh) >= 0) {
-        state.refreshSeconds = refresh;
+      var poll = parseInt(localStorage.getItem('wanmeter.pollInterval'), 10);
+      if (ALLOWED_POLL.indexOf(poll) >= 0) {
+        state.pollIntervalSeconds = poll;
       }
     } catch (e) {
       // localStorage may be unavailable; use defaults
@@ -753,17 +760,70 @@
     applyTheme();
   }
 
-  function setRefresh(seconds) {
-    var n = parseInt(seconds, 10);
-    if (ALLOWED_REFRESH.indexOf(n) < 0) {
-      n = 60;
+  function syncPollSelect(seconds) {
+    var select = $('poll-select');
+    if (!select) {
+      return;
     }
-    state.refreshSeconds = n;
-    savePreference('wanmeter.refresh', n);
-    $('refresh-select').value = String(n);
-    scheduleRefresh();
-    if (state.status) {
-      renderStatus();
+    var n = Math.round(Number(seconds));
+    if (!isFinite(n) || n < 10) {
+      return;
+    }
+    var val = String(n);
+    var existing = null;
+    for (var i = 0; i < select.options.length; i++) {
+      if (select.options[i].value === val) {
+        existing = select.options[i];
+        break;
+      }
+    }
+    if (!existing) {
+      var opt = document.createElement('option');
+      opt.value = val;
+      opt.setAttribute('data-dynamic-option', '1');
+      opt.textContent = formatDuration(n);
+      select.appendChild(opt);
+    } else if (existing.getAttribute('data-dynamic-option') === '1') {
+      existing.textContent = formatDuration(n);
+    }
+    select.value = val;
+  }
+
+  async function handlePollIntervalChange() {
+    var select = $('poll-select');
+    var n = parseInt(select.value, 10);
+    var prev = state.pollIntervalSeconds;
+    if (!isFinite(n) || n < 10) {
+      select.value = String(prev);
+      return;
+    }
+    if (n === prev) {
+      return;
+    }
+    state.savingPoll = true;
+    try {
+      var saved = await api('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ poll_interval_seconds: n })
+      });
+      state.settings = Object.assign({}, state.settings || {}, saved);
+      state.pollIntervalSeconds = saved.poll_interval_seconds || n;
+      if (state.status) {
+        state.status.poll_interval_seconds = state.pollIntervalSeconds;
+      }
+      savePreference('wanmeter.pollInterval', state.pollIntervalSeconds);
+      syncPollSelect(state.pollIntervalSeconds);
+      if (state.status) {
+        renderStatus();
+      }
+      scheduleRefresh();
+      showToast(t('pollIntervalSaved', { interval: formatDuration(state.pollIntervalSeconds) }));
+    } catch (e) {
+      select.value = String(prev);
+      showToast(t('pollIntervalError') + (e.message ? ': ' + e.message : ''));
+    } finally {
+      state.savingPoll = false;
     }
   }
 
@@ -876,6 +936,18 @@
         }
       }
       state.timezone = status.timezone || state.timezone;
+      if (!state.savingPoll && status.poll_interval_seconds) {
+        var backendPoll = Math.round(status.poll_interval_seconds);
+        if (backendPoll >= 10 && backendPoll !== state.pollIntervalSeconds) {
+          state.pollIntervalSeconds = backendPoll;
+          savePreference('wanmeter.pollInterval', backendPoll);
+          syncPollSelect(backendPoll);
+          scheduleRefresh();
+        } else if (!state.pollSelectSynced) {
+          syncPollSelect(state.pollIntervalSeconds);
+        }
+        state.pollSelectSynced = true;
+      }
       var qs = 'start=' + encodeURIComponent(state.range.start) + '&end=' + encodeURIComponent(state.range.end);
       var hourDate = state.hourlyDate || state.today;
       var results = await Promise.all([
@@ -926,7 +998,7 @@
 
   function scheduleRefresh() {
     clearTimeout(state.refreshTimer);
-    var delay = Math.max(5000, state.refreshSeconds * 1000);
+    var delay = Math.max(5000, Math.min(15000, state.pollIntervalSeconds * 1000));
     state.refreshTimer = setTimeout(async function () {
       try {
         await refreshAll(false);
@@ -983,7 +1055,6 @@
     badge.className = 'badge ' + badgeClass;
     subtitle.textContent = t('pollingSummary', {
       poll: formatDuration(st.poll_interval_seconds),
-      refresh: formatDuration(state.refreshSeconds),
       time: st.local_time || '-',
       tz: st.timezone || state.timezone
     });
@@ -1914,9 +1985,7 @@
     $('theme-select').addEventListener('change', function () {
       setTheme(this.value);
     });
-    $('refresh-select').addEventListener('change', function () {
-      setRefresh(this.value);
-    });
+    $('poll-select').addEventListener('change', handlePollIntervalChange);
     $('help-button').addEventListener('click', openHelp);
     $('help-close').addEventListener('click', closeHelp);
     $('help-dialog').addEventListener('click', function (ev) {
@@ -1967,7 +2036,7 @@
     loadPreferences();
     $('language-select').value = state.lang;
     $('theme-select').value = state.theme;
-    $('refresh-select').value = String(state.refreshSeconds);
+    $('poll-select').value = String(state.pollIntervalSeconds);
     applyStaticTranslations();
     applyTheme();
     setupEvents();

@@ -16,16 +16,18 @@ import (
 
 // Server implements WanMeter's HTTP API and embedded dashboard.
 type Server struct {
-	store        *storage.Store
-	loc          *time.Location
-	tzName       string
-	pollInterval time.Duration
-	authToken    string
-	basicUser    string
-	basicPass    string
-	version      string
-	logger       *slog.Logger
-	now          func() time.Time
+	store               *storage.Store
+	loc                 *time.Location
+	tzName              string
+	pollInterval        time.Duration
+	pollIntervalFn      func() time.Duration
+	pollIntervalUpdater func(time.Duration)
+	authToken           string
+	basicUser           string
+	basicPass           string
+	version             string
+	logger              *slog.Logger
+	now                 func() time.Time
 }
 
 // New creates an HTTP server handler set.
@@ -56,6 +58,28 @@ func (s *Server) SetClock(fn func() time.Time) {
 	if fn != nil {
 		s.now = fn
 	}
+}
+
+// SetPollIntervalProvider supplies the live collector polling interval.
+func (s *Server) SetPollIntervalProvider(fn func() time.Duration) {
+	s.pollIntervalFn = fn
+}
+
+// SetPollIntervalUpdater is called after the poll interval setting is saved.
+func (s *Server) SetPollIntervalUpdater(fn func(time.Duration)) {
+	s.pollIntervalUpdater = fn
+}
+
+func (s *Server) currentPollInterval() time.Duration {
+	if s.pollIntervalFn != nil {
+		if d := s.pollIntervalFn(); d > 0 {
+			return d
+		}
+	}
+	if s.pollInterval > 0 {
+		return s.pollInterval
+	}
+	return 60 * time.Second
 }
 
 // Handler returns the full HTTP handler with security headers and auth.

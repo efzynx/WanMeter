@@ -62,6 +62,13 @@ func run() error {
 	}
 	defer store.Close()
 
+	// A poll interval selected from the dashboard is persisted in settings and
+	// overrides the startup config default.
+	if settings, err := store.Settings(context.Background()); err == nil && settings.PollIntervalSeconds >= 10 {
+		cfg.PollInterval = time.Duration(settings.PollIntervalSeconds) * time.Second
+		logger.Info("using persisted collector interval", "interval", cfg.PollInterval.String())
+	}
+
 	upnpClient, err := upnp.NewClient(upnp.Options{
 		SSDPTimeout:    cfg.SSDPTimeout,
 		HTTPTimeout:    cfg.HTTPTimeout,
@@ -89,6 +96,11 @@ func run() error {
 	}()
 
 	api := httpapi.New(cfg, store, logger, version)
+	api.SetPollIntervalProvider(coll.Interval)
+	api.SetPollIntervalUpdater(func(d time.Duration) {
+		coll.SetInterval(d)
+		logger.Info("collector poll interval changed", "interval", d.String())
+	})
 	srv := &http.Server{
 		Addr:              cfg.Bind,
 		Handler:           api.Handler(),

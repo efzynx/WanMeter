@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"sync"
 	"time"
 
 	"wanmeter/internal/storage"
@@ -15,14 +16,16 @@ type Reader interface {
 	ReadCounters(ctx context.Context) (upnp.Counter, error)
 }
 
-// Collector polls the router counter on a fixed interval and persists samples.
+// Collector polls the router counter on a configurable interval and persists samples.
 type Collector struct {
-	store    *storage.Store
-	reader   Reader
-	interval time.Duration
-	loc      *time.Location
-	logger   *slog.Logger
-	now      func() time.Time
+	store      *storage.Store
+	reader     Reader
+	intervalMu sync.RWMutex
+	interval   time.Duration
+	intervalCh chan time.Duration
+	loc        *time.Location
+	logger     *slog.Logger
+	now        func() time.Time
 }
 
 // New creates a Collector.
@@ -33,13 +36,52 @@ func New(store *storage.Store, reader Reader, interval time.Duration, loc *time.
 	if logger == nil {
 		logger = slog.Default()
 	}
+	if interval <= 0 {
+		interval = 60 * time.Second
+	}
 	return &Collector{
-		store:    store,
-		reader:   reader,
-		interval: interval,
-		loc:      loc,
-		logger:   logger,
-		now:      time.Now,
+		store:      store,
+		reader:     reader,
+		interval:   interval,
+		intervalCh: make(chan time.Duration, 1),
+		loc:        loc,
+		logger:     logger,
+		now:        time.Now,
+	}
+}
+
+// Interval returns the current polling interval.
+func (c *Collector) Interval() time.Duration {
+	c.intervalMu.RLock()
+	defer c.intervalMu.RUnlock()
+	return c.interval
+}
+
+// SetInterval changes the polling interval while Run is active. The next poll
+// is rescheduled using the new interval.
+func (c *Collector) SetInterval(d time.Duration) {
+	if d <= 0 {
+		return
+	}
+	c.intervalMu.Lock()
+	if c.interval == d {
+		c.intervalMu.Unlock()
+		return
+	}
+	c.interval = d
+	c.intervalMu.Unlock()
+	// Keep only the latest pending update if the loop has not drained one yet.
+	select {
+	case c.intervalCh <- d:
+	default:
+		select {
+		case <-c.intervalCh:
+		default:
+		}
+		select {
+		case c.intervalCh <- d:
+		default:
+		}
 	}
 }
 
@@ -50,21 +92,31 @@ func (c *Collector) SetClock(fn func() time.Time) {
 	}
 }
 
-// Run polls immediately and then on every interval until ctx is canceled.
-// Poll errors are recorded and logged; they never stop the loop.
+// Run polls immediately and then on every current interval until ctx is
+// canceled. Poll errors are recorded and logged; they never stop the loop.
 func (c *Collector) Run(ctx context.Context) {
-	c.logger.Info("collector started", "interval", c.interval.String())
+	c.logger.Info("collector started", "interval", c.Interval().String())
 	// First poll immediately so a fresh database shows real usage quickly.
 	c.safePoll(ctx)
-	ticker := time.NewTicker(c.interval)
-	defer ticker.Stop()
+	timer := time.NewTimer(c.Interval())
+	defer timer.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			c.logger.Info("collector stopped")
 			return
-		case <-ticker.C:
+		case d := <-c.intervalCh:
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
+			timer.Reset(d)
+			c.logger.Info("collector interval updated", "interval", d.String())
+		case <-timer.C:
 			c.safePoll(ctx)
+			timer.Reset(c.Interval())
 		}
 	}
 }

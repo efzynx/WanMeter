@@ -238,7 +238,7 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		events = nil
 	}
 	local := now.In(s.loc)
-	staleThreshold := 3 * s.pollInterval
+	staleThreshold := 3 * s.currentPollInterval()
 	if staleThreshold < 3*time.Minute {
 		staleThreshold = 3 * time.Minute
 	}
@@ -272,7 +272,7 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		Now:                    s.fmtTime(now),
 		LocalDate:              local.Format(usage.DateLayout),
 		LocalTime:              local.Format("15:04:05"),
-		PollIntervalSeconds:    s.pollInterval.Seconds(),
+		PollIntervalSeconds:    s.currentPollInterval().Seconds(),
 		Version:                s.version,
 		HasData:                state.HasData(),
 		FirstRecordedAt:        s.fmtTimePtr(state.FirstRecordedAt),
@@ -790,22 +790,24 @@ func (s *Server) handleMonthly(w http.ResponseWriter, r *http.Request) {
 }
 
 type settingsResponse struct {
-	Enabled     bool    `json:"quota_enabled"`
-	TargetBytes int64   `json:"quota_target_bytes"`
-	TargetGB    float64 `json:"quota_target_gb"`
-	ResetDay    int     `json:"reset_day"`
-	Mode        string  `json:"mode"`
-	UpdatedAt   *string `json:"updated_at,omitempty"`
+	Enabled             bool    `json:"quota_enabled"`
+	TargetBytes         int64   `json:"quota_target_bytes"`
+	TargetGB            float64 `json:"quota_target_gb"`
+	ResetDay            int     `json:"reset_day"`
+	Mode                string  `json:"mode"`
+	PollIntervalSeconds int     `json:"poll_interval_seconds"`
+	UpdatedAt           *string `json:"updated_at,omitempty"`
 }
 
 func (s *Server) settingsDTO(st storage.Settings) settingsResponse {
 	out := settingsResponse{
-		Enabled:     st.Enabled,
-		TargetBytes: st.TargetBytes,
-		TargetGB:    float64(st.TargetBytes) / usage.GB,
-		ResetDay:    st.ResetDay,
-		Mode:        usage.NormalizeMode(st.Mode),
-		UpdatedAt:   s.fmtTimePtr(st.UpdatedAt),
+		Enabled:             st.Enabled,
+		TargetBytes:         st.TargetBytes,
+		TargetGB:            float64(st.TargetBytes) / usage.GB,
+		ResetDay:            st.ResetDay,
+		Mode:                usage.NormalizeMode(st.Mode),
+		PollIntervalSeconds: st.PollIntervalSeconds,
+		UpdatedAt:           s.fmtTimePtr(st.UpdatedAt),
 	}
 	return out
 }
@@ -828,11 +830,12 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 }
 
 type settingsRequest struct {
-	Enabled     *bool    `json:"quota_enabled"`
-	TargetBytes *int64   `json:"quota_target_bytes"`
-	TargetGB    *float64 `json:"quota_target_gb"`
-	ResetDay    *int     `json:"reset_day"`
-	Mode        *string  `json:"mode"`
+	Enabled             *bool    `json:"quota_enabled"`
+	TargetBytes         *int64   `json:"quota_target_bytes"`
+	TargetGB            *float64 `json:"quota_target_gb"`
+	ResetDay            *int     `json:"reset_day"`
+	Mode                *string  `json:"mode"`
+	PollIntervalSeconds *int     `json:"poll_interval_seconds"`
 }
 
 func (s *Server) handleSettingsPut(w http.ResponseWriter, r *http.Request) {
@@ -891,6 +894,13 @@ func (s *Server) handleSettingsPut(w http.ResponseWriter, r *http.Request) {
 		}
 		current.TargetBytes = int64(math.Round(gb * usage.GB))
 	}
+	if req.PollIntervalSeconds != nil {
+		if *req.PollIntervalSeconds < 10 || *req.PollIntervalSeconds > 3600 {
+			writeError(w, http.StatusBadRequest, "invalid_settings", "poll_interval_seconds must be between 10 and 3600")
+			return
+		}
+		current.PollIntervalSeconds = *req.PollIntervalSeconds
+	}
 	if err := storage.ValidateSettings(current); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_settings", err.Error())
 		return
@@ -899,6 +909,9 @@ func (s *Server) handleSettingsPut(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "internal_error", "failed to save settings")
 		return
+	}
+	if req.PollIntervalSeconds != nil && s.pollIntervalUpdater != nil {
+		s.pollIntervalUpdater(time.Duration(*req.PollIntervalSeconds) * time.Second)
 	}
 	writeJSON(w, http.StatusOK, s.settingsDTO(saved))
 }

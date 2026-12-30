@@ -198,19 +198,19 @@ func TestSettingsRoundTripAndValidation(t *testing.T) {
 	}
 	now := time.Date(2026, 12, 30, 9, 0, 0, 0, time.UTC)
 	saved, err := st.SaveSettings(ctx, storage.Settings{
-		Enabled: true, TargetBytes: 500_000_000_000, ResetDay: 15, Mode: "download",
+		Enabled: true, TargetBytes: 500_000_000_000, ResetDay: 15, Mode: "download", PollIntervalSeconds: 30,
 	}, now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if saved.UpdatedAt == nil || saved.TargetBytes != 500_000_000_000 {
+	if saved.UpdatedAt == nil || saved.TargetBytes != 500_000_000_000 || saved.PollIntervalSeconds != 30 {
 		t.Fatalf("unexpected saved %+v", saved)
 	}
 	got, err := st.Settings(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.Enabled || got.TargetBytes != 500_000_000_000 || got.ResetDay != 15 || got.Mode != "download" {
+	if !got.Enabled || got.TargetBytes != 500_000_000_000 || got.ResetDay != 15 || got.Mode != "download" || got.PollIntervalSeconds != 30 {
 		t.Fatalf("round trip mismatch: %+v", got)
 	}
 	bad := []storage.Settings{
@@ -219,6 +219,8 @@ func TestSettingsRoundTripAndValidation(t *testing.T) {
 		{Enabled: true, TargetBytes: 100, ResetDay: 1, Mode: "bogus"},
 		{Enabled: true, TargetBytes: 0, ResetDay: 1, Mode: "total"},
 		{Enabled: true, TargetBytes: -1, ResetDay: 1, Mode: "total"},
+		{Enabled: true, TargetBytes: 100, ResetDay: 1, Mode: "total", PollIntervalSeconds: 5},
+		{Enabled: true, TargetBytes: 100, ResetDay: 1, Mode: "total", PollIntervalSeconds: 4000},
 	}
 	for i, s := range bad {
 		if _, err := st.SaveSettings(ctx, s, now); err == nil {
