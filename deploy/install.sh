@@ -9,12 +9,14 @@ RAW_BASE="${WANMETER_REPO_RAW:-https://raw.githubusercontent.com/efzynx/WanMeter
 RELEASE_BASE="${WANMETER_RELEASE_BASE:-https://github.com/efzynx/WanMeter/releases/latest/download}"
 RELEASE_DOWNLOAD_BASE="https://github.com/efzynx/WanMeter/releases/download"
 SOURCE_ARCHIVE="${WANMETER_SOURCE_ARCHIVE:-https://github.com/efzynx/WanMeter/archive/refs/heads/main.tar.gz}"
+SOURCE_TAG_BASE="https://github.com/efzynx/WanMeter/archive/refs/tags"
 
 BIN_SRC=""
 RELEASE_VERSION=""
 NO_START=0
 UPDATE=0
 DRY_RUN=0
+FROM_SOURCE=0
 declare -A ENV_UPDATES=()
 
 usage() {
@@ -29,6 +31,7 @@ Pemakaian:
 Opsi:
   --binary PATH|URL        Binary lokal atau URL binary Linux (mis. URL release).
   --version TAG            Unduh release GitHub untuk tag tertentu (mis. v0.1.0).
+  --from-source            Bangun dari source archive GitHub (butuh Go; bukan default).
   --update                 Alias mode update (mempertahankan database dan env).
   --no-start               Pasang file dan service tanpa enable/start/restart.
   --dry-run                Tampilkan rencana tanpa mengubah sistem.
@@ -52,8 +55,9 @@ baris lain dan nilai yang sudah ada dipertahankan. Installer tidak menimpa
 database atau konfigurasi lama, dan tidak mengubah router/DHCP/DNS/firewall.
 
 Bila tidak ada binary lokal, installer mengunduh aset release GitHub
-(wanmeter-linux-amd64 atau wanmeter-linux-arm64). Bila aset release belum ada
-dan Go terpasang, installer dapat membangun dari source archive GitHub.
+(wanmeter-linux-amd64 atau wanmeter-linux-arm64) secara default sehingga
+perangkat seperti STB Armbian tidak perlu build Go. Gunakan --from-source
+hanya bila memang ingin membangun dari source archive (Go harus terpasang).
 EOF
 }
 
@@ -132,6 +136,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --dry-run)
       DRY_RUN=1
+      shift
+      ;;
+    --from-source)
+      FROM_SOURCE=1
       shift
       ;;
     --bind|--db|--timezone|--poll-interval|--ssdp-timeout|--http-timeout|--description-url|--control-url|--auth-token|--auth-basic-user|--auth-basic-pass|--log-level|--retention-days)
@@ -232,6 +240,12 @@ if [[ -n "${BIN_SRC}" ]]; then
   else
     binary_source_desc="file lokal ${BIN_SRC}"
   fi
+elif [[ "${FROM_SOURCE}" -eq 1 ]]; then
+  if [[ -n "${RELEASE_VERSION}" ]]; then
+    binary_source_desc="build dari source tag ${RELEASE_VERSION} (butuh Go)"
+  else
+    binary_source_desc="build dari source main (butuh Go)"
+  fi
 else
   binary_source_desc="release GitHub $(resolve_release_url)"
 fi
@@ -298,11 +312,18 @@ build_from_source() {
   ensure_tmp
   local archive="${TMP_DIR}/source.tar.gz"
   local srcdir="${TMP_DIR}/source"
-  log "Binary release tidak tersedia; membangun dari source archive (Go terdeteksi)..."
-  download_file "${SOURCE_ARCHIVE}" "${archive}" || return 1
+  local archive_url version_label
+  if [[ -n "${RELEASE_VERSION}" ]]; then
+    archive_url="${SOURCE_TAG_BASE}/${RELEASE_VERSION}.tar.gz"
+    version_label="${RELEASE_VERSION}"
+  else
+    archive_url="${SOURCE_ARCHIVE}"
+    version_label="dev"
+  fi
+  log "Binary release tidak tersedia; membangun dari source archive (${version_label})..."
+  download_file "${archive_url}" "${archive}" || return 1
   mkdir -p "${srcdir}"
   tar -xzf "${archive}" -C "${srcdir}" --strip-components=1 || return 1
-  local version_label="${RELEASE_VERSION:-main}"
   (cd "${srcdir}" && CGO_ENABLED=0 GOOS=linux GOARCH="${ARCH}" go build -trimpath -ldflags "-s -w -X main.version=${version_label}" -o "${TMP_DIR}/wanmeter" ./cmd/wanmeter) || return 1
   validate_elf "${TMP_DIR}/wanmeter"
   return 0
@@ -317,16 +338,18 @@ elif [[ -n "${BIN_SRC}" ]]; then
   [[ -f "${BIN_SRC}" ]] || die "Binary tidak ditemukan: ${BIN_SRC}"
   validate_elf "${BIN_SRC}"
   log "[1/5] Memakai binary lokal ${BIN_SRC}"
+elif [[ "${FROM_SOURCE}" -eq 1 ]]; then
+  log "[1/5] Membangun binary dari source (--from-source)..."
+  build_from_source || die "Gagal membangun dari source. Pastikan Go dan tar tersedia, atau gunakan binary release/--binary."
+  BIN_SRC="${TMP_DIR}/wanmeter"
 else
   url="$(resolve_release_url)"
-  log "[1/5] Binary lokal tidak ditemukan; mencoba release GitHub: ${url}"
+  log "[1/5] Mengunduh binary release GitHub: ${url}"
   ensure_tmp
   if download_binary "${url}" "${TMP_DIR}/wanmeter"; then
     BIN_SRC="${TMP_DIR}/wanmeter"
-  elif build_from_source; then
-    BIN_SRC="${TMP_DIR}/wanmeter"
   else
-    die "Gagal mengunduh release dan Go tidak tersedia untuk build dari source. Sediakan --binary /path/ke/wanmeter-linux-${ARCH} atau publikasikan release GitHub berisi asset wanmeter-linux-${ARCH}."
+    die "Aset release tidak dapat diunduh dari ${url}. Pastikan release dengan asset wanmeter-linux-${ARCH} sudah dipublikasikan, gunakan --version TAG yang benar, atau sediakan --binary /path/ke/wanmeter-linux-${ARCH}. Installer tidak membangun Go secara otomatis; gunakan --from-source bila memang ingin build lokal."
   fi
 fi
 

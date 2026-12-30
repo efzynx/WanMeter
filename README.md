@@ -68,7 +68,7 @@ Ada dua cara: instalasi CLI langsung via `curl` dari GitHub, atau dari repo loka
 
 ### Opsi A: instalasi langsung via curl (paling mudah di STB)
 
-Installer standalone mengunduh binary dari aset GitHub Release terbaru (`wanmeter-linux-arm64` untuk STB aarch64), atau bila aset release belum tersedia dan Go terpasang, membangun dari source archive GitHub.
+Installer standalone mengunduh binary dari aset GitHub Release terbaru (`wanmeter-linux-arm64` untuk STB aarch64). STB Armbian **tidak perlu build Go**; build hanya dilakukan bila Anda eksplisit memakai `--from-source` (Go harus tersedia) atau menyediakan binary lokal/URL via `--binary`.
 
 ```bash
 # lihat bantuan opsi
@@ -89,18 +89,18 @@ curl -fsSL https://raw.githubusercontent.com/efzynx/WanMeter/main/deploy/install
   --binary /tmp/wanmeter-linux-arm64
 ```
 
-Agar aset release tersedia, dorong tag rilis dari repo (workflow `.github/workflows/release.yml` akan menjalankan test, build amd64/arm64, dan membuat GitHub Release):
+Versioning rilis memakai semantic versioning `vMAJOR.MINOR.PATCH` (contoh `v0.1.0`); workflow memvalidasi format tag, menyuntikkan versi tag ke binary (`-X main.version=...`), memverifikasi `wanmeter -version`, membangun `wanmeter-linux-amd64` dan `wanmeter-linux-arm64`, membuat `checksums.txt`, lalu mempublikasikan GitHub Release. Dorong tag rilis dari repo:
 
 ```bash
-git tag v0.1.0
+git tag -a v0.1.0 -m "WanMeter v0.1.0"
 git push origin v0.1.0
 ```
 
-Tanpa release, installer `curl` tetap bisa dipakai bila Go terpasang di perangkat (build dari source archive), atau gunakan `--binary URL`/`--binary PATH`.
+Tanpa release, installer `curl` akan gagal dengan pesan jelas; gunakan `--binary URL`/`--binary PATH`, atau `--from-source` bila memang ingin build lokal dan Go tersedia.
 
 Opsi installer CLI penting:
 
-- `--binary PATH|URL`, `--version TAG`, `--update`, `--no-start`, `--dry-run` (tampilkan rencana tanpa mengubah sistem).
+- `--binary PATH|URL`, `--version TAG`, `--from-source`, `--update`, `--no-start`, `--dry-run` (tampilkan rencana tanpa mengubah sistem).
 - `--bind`, `--db`, `--timezone`, `--poll-interval`, `--ssdp-timeout`, `--http-timeout`, `--description-url`, `--control-url`, `--auth-token`, `--auth-basic-user`, `--auth-basic-pass`, `--log-level`, `--retention-days`.
 - Flag konfigurasi hanya memperbarui key terkait di `/etc/wanmeter/wanmeter.env`; baris lain dipertahankan.
 - Hindari memberi token/password lewat argumen shell bila memungkinkan karena bisa tersimpan di shell history; lebih aman edit `/etc/wanmeter/wanmeter.env` dengan permission ketat.
@@ -460,7 +460,7 @@ systemctl status wanmeter.service --no-pager
 curl -s http://192.168.1.11:8091/api/health
 ```
 
-Opsi `--version TAG` mengunduh aset release tag tersebut; tanpa `--version`, installer memakai aset release terbaru. Jika aset release tidak tersedia dan Go terpasang, installer mencoba membangun dari source archive.
+Opsi `--version TAG` mengunduh aset release tag tersebut; tanpa `--version`, installer memakai aset release terbaru. Installer tidak membangun Go secara otomatis; gunakan `--from-source` hanya bila memang ingin build lokal.
 
 Atau salin binary baru ke `/usr/local/bin/wanmeter` lalu `sudo systemctl restart wanmeter.service`.
 
