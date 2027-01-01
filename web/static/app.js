@@ -697,6 +697,10 @@
     for (var a = 0; a < arias.length; a++) {
       arias[a].setAttribute('aria-label', t(arias[a].getAttribute('data-i18n-aria-label')));
     }
+    var titles = document.querySelectorAll('[data-i18n-title]');
+    for (var tt = 0; tt < titles.length; tt++) {
+      titles[tt].setAttribute('title', t(titles[tt].getAttribute('data-i18n-title')));
+    }
     var helpBtn = $('help-button');
     if (helpBtn) {
       helpBtn.setAttribute('title', t('helpButtonAria'));

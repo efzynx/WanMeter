@@ -240,6 +240,11 @@ button, input, select {
   transition: background 0.12s ease, color 0.12s ease;
 }
 
+.nav-icon {
+  display: none;
+  flex-shrink: 0;
+}
+
 .nav-link:hover,
 .nav-link:focus-visible {
   background: var(--surface-soft);
@@ -1277,8 +1282,11 @@ input[type="date"] {
   }
   .nav-link {
     position: relative;
-    flex: 1 0 auto;
-    padding: 9px 4px 11px;
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 10px 13px;
     border-radius: 999px;
     background: transparent;
     color: #a1a1aa;
@@ -1288,6 +1296,14 @@ input[type="date"] {
     text-align: center;
     text-transform: uppercase;
     white-space: nowrap;
+  }
+  .nav-icon {
+    display: block;
+    width: 18px;
+    height: 18px;
+  }
+  .nav-text {
+    display: none;
   }
   .nav-link:hover,
   .nav-link:focus-visible {
