@@ -22,7 +22,7 @@ WanMeter hanya membaca dua counter tersebut. Aplikasi tidak membuat atau menghap
 - Bahasa dashboard Indonesia dan English dengan pemilih bahasa (tersimpan di browser).
 - Mode tema terang, gelap, dan otomatis mengikuti sistem.
 - Pilihan interval collector 10 detik, 30 detik, atau 1 menit (default 1 menit); mengubah interval polling UPnP ke router secara langsung dan disimpan di database. Dashboard memperbarui tampilan otomatis mengikuti data terbaru.
-- Sidebar navigasi desktop; di mobile menjadi pill bar horizontal gelap berisi ikon navigasi saja (tanpa teks, dengan aria-label dan tooltip) serta scrollspy aktif mengikuti posisi scroll.
+- Sidebar navigasi desktop; di mobile menjadi pill bar horizontal mengikuti palet tema berisi ikon navigasi saja (tanpa teks, dengan aria-label dan tooltip) serta scrollspy aktif mengikuti posisi scroll.
 - Kartu status collector dapat di-expand/collapse di mobile; badge status tetap terlihat di header kartu. Pill status duplikat di topbar dihapus. Preferensi mobile dibuka lewat tombol pengaturan di topbar.
 - Tombol bantuan `?` berisi penjelasan rinci; teks penjelasan di kartu dibuat singkat dan profesional.
 - Format byte adaptif desimal (1000) dengan koma desimal Indonesia: `500 B`, `11 MB`, `16,5 MB`, `5,6 GB`, `1,25 TB`.
