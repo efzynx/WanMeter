@@ -6,10 +6,10 @@
       appTitle: 'Penggunaan Internet Rumah',
       navAria: 'Navigasi bagian',
       navOverview: 'Ringkasan',
-      navStatus: 'Status Collector',
+      navStatus: 'Status',
       navCharts: 'Grafik',
       navMonthly: 'Bulanan',
-      navQuota: 'Kuota & FUP',
+      navQuota: 'Kuota',
       navExport: 'Ekspor',
       prefsTitle: 'Preferensi',
       prefLanguage: 'Bahasa',
@@ -35,6 +35,8 @@
       statusSpeed: 'Kecepatan interval terakhir',
       statusResetWrap: 'Reset / wrap counter',
       statusFirst: 'Mulai pencatatan',
+      statusToggleShow: 'Tampilkan detail status',
+      statusToggleHide: 'Sembunyikan detail status',
       eventsSummary: 'Event collector terakhir',
       summaryAria: 'Ringkasan pemakaian',
       metricTotalTitle: 'Total Terakumulasi',
@@ -205,10 +207,10 @@
       appTitle: 'Home Internet Usage',
       navAria: 'Section navigation',
       navOverview: 'Overview',
-      navStatus: 'Collector Status',
+      navStatus: 'Status',
       navCharts: 'Charts',
       navMonthly: 'Monthly',
-      navQuota: 'Quota & FUP',
+      navQuota: 'Quota',
       navExport: 'Export',
       prefsTitle: 'Preferences',
       prefLanguage: 'Language',
@@ -234,6 +236,8 @@
       statusSpeed: 'Last interval speed',
       statusResetWrap: 'Counter resets / wraps',
       statusFirst: 'Recording since',
+      statusToggleShow: 'Show status details',
+      statusToggleHide: 'Hide status details',
       eventsSummary: 'Recent collector events',
       summaryAria: 'Usage summary',
       metricTotalTitle: 'Total Accumulated',
@@ -700,6 +704,37 @@
     if ($('poll-select')) {
       syncPollSelect(state.pollIntervalSeconds);
     }
+    updateStatusToggle();
+  }
+
+  function updateStatusToggle() {
+    var btn = $('status-toggle');
+    var panel = $('status');
+    if (!btn || !panel) {
+      return;
+    }
+    var collapsed = panel.classList.contains('collapsed');
+    var label = t(collapsed ? 'statusToggleShow' : 'statusToggleHide');
+    btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
+  }
+
+  function setStatusCollapsed(collapsed) {
+    var panel = $('status');
+    if (!panel) {
+      return;
+    }
+    panel.classList.toggle('collapsed', !!collapsed);
+    updateStatusToggle();
+  }
+
+  function setPrefsOpen(open) {
+    document.body.classList.toggle('prefs-open', !!open);
+    var btn = $('prefs-toggle');
+    if (btn) {
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
   }
 
   function loadPreferences() {
@@ -1029,28 +1064,20 @@
       return;
     }
     var stateName = st.collector_state || 'no_data';
-    var pill = $('collector-pill');
-    var pillText = $('collector-pill-text');
     var badge = $('status-badge');
     var subtitle = $('status-subtitle');
     var stateTitle = t('statusNoData');
-    var pillClass = 'loading';
     var badgeClass = 'badge-neutral';
     if (stateName === 'ok') {
       stateTitle = t('statusOk');
-      pillClass = 'ok';
       badgeClass = 'badge-ok';
     } else if (stateName === 'error') {
       stateTitle = t('statusError');
-      pillClass = 'error';
       badgeClass = 'badge-danger';
     } else if (stateName === 'stale') {
       stateTitle = t('statusStale');
-      pillClass = 'stale';
       badgeClass = 'badge-warn';
     }
-    pill.dataset.state = pillClass;
-    pillText.textContent = stateTitle;
     badge.textContent = stateTitle;
     badge.className = 'badge ' + badgeClass;
     subtitle.textContent = t('pollingSummary', {
@@ -1943,6 +1970,75 @@
     }
   }
 
+  function setupScrollSpy() {
+    var links = Array.prototype.slice.call(document.querySelectorAll('.sidebar-nav .nav-link'));
+    var nav = document.querySelector('.sidebar-nav');
+    var entries = [];
+    for (var i = 0; i < links.length; i++) {
+      var href = links[i].getAttribute('href');
+      var section = href && href.charAt(0) === '#' ? document.querySelector(href) : null;
+      if (section) {
+        entries.push({ link: links[i], section: section });
+      }
+    }
+    var activeLink = null;
+    var lockUntil = 0;
+
+    function setActive(link, scrollNav) {
+      if (activeLink === link) {
+        return;
+      }
+      for (var j = 0; j < links.length; j++) {
+        links[j].classList.toggle('active', links[j] === link);
+      }
+      activeLink = link;
+      if (scrollNav && nav && link && nav.scrollWidth > nav.clientWidth + 1) {
+        var target = link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2;
+        if (typeof nav.scrollTo === 'function') {
+          nav.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+        } else {
+          nav.scrollLeft = Math.max(0, target);
+        }
+      }
+    }
+
+    function update() {
+      if (!entries.length || Date.now() < lockUntil) {
+        return;
+      }
+      var compact = window.matchMedia('(max-width: 1040px)').matches;
+      var offset = compact ? Math.max(110, Math.min(260, window.innerHeight * 0.3)) : 130;
+      var current = entries[0];
+      for (var k = 0; k < entries.length; k++) {
+        if (entries[k].section.getBoundingClientRect().top <= offset) {
+          current = entries[k];
+        }
+      }
+      setActive(current.link, true);
+    }
+
+    for (var n = 0; n < links.length; n++) {
+      links[n].addEventListener('click', function () {
+        lockUntil = Date.now() + 800;
+        setActive(this, true);
+        setPrefsOpen(false);
+      });
+    }
+    var ticking = false;
+    window.addEventListener('scroll', function () {
+      if (ticking) {
+        return;
+      }
+      ticking = true;
+      window.requestAnimationFrame(function () {
+        ticking = false;
+        update();
+      });
+    }, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  }
+
   function openHelp() {
     var dialog = $('help-dialog');
     if (!dialog) {
@@ -1986,6 +2082,33 @@
       setTheme(this.value);
     });
     $('poll-select').addEventListener('change', handlePollIntervalChange);
+    $('status-toggle').addEventListener('click', function () {
+      var panel = $('status');
+      setStatusCollapsed(!panel.classList.contains('collapsed'));
+    });
+    $('prefs-toggle').addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      setPrefsOpen(!document.body.classList.contains('prefs-open'));
+    });
+    document.addEventListener('click', function (ev) {
+      if (!document.body.classList.contains('prefs-open')) {
+        return;
+      }
+      var panel = $('sidebar-prefs');
+      var btn = $('prefs-toggle');
+      if (panel && panel.contains(ev.target)) {
+        return;
+      }
+      if (btn && btn.contains(ev.target)) {
+        return;
+      }
+      setPrefsOpen(false);
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && document.body.classList.contains('prefs-open')) {
+        setPrefsOpen(false);
+      }
+    });
     $('help-button').addEventListener('click', openHelp);
     $('help-close').addEventListener('click', closeHelp);
     $('help-dialog').addEventListener('click', function (ev) {
@@ -1994,15 +2117,7 @@
       }
     });
 
-    var navLinks = document.querySelectorAll('.nav-link');
-    for (var n = 0; n < navLinks.length; n++) {
-      navLinks[n].addEventListener('click', function () {
-        for (var k = 0; k < navLinks.length; k++) {
-          navLinks[k].classList.remove('active');
-        }
-        this.classList.add('active');
-      });
-    }
+    setupScrollSpy();
 
     try {
       var mq = window.matchMedia('(prefers-color-scheme: dark)');

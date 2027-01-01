@@ -22,15 +22,15 @@
       </div>
 
       <nav class="sidebar-nav" aria-label="Navigasi bagian" data-i18n-aria-label="navAria">
+        <a href="#status" class="nav-link" data-i18n="navStatus">Status</a>
         <a href="#ringkasan" class="nav-link" data-i18n="navOverview">Ringkasan</a>
-        <a href="#status" class="nav-link" data-i18n="navStatus">Status Collector</a>
         <a href="#grafik" class="nav-link" data-i18n="navCharts">Grafik</a>
         <a href="#bulanan" class="nav-link" data-i18n="navMonthly">Bulanan</a>
-        <a href="#kuota" class="nav-link" data-i18n="navQuota">Kuota &amp; FUP</a>
+        <a href="#kuota" class="nav-link" data-i18n="navQuota">Kuota</a>
         <a href="#ekspor" class="nav-link" data-i18n="navExport">Ekspor</a>
       </nav>
 
-      <div class="sidebar-prefs">
+      <div class="sidebar-prefs" id="sidebar-prefs">
         <h2 class="sidebar-section-title" data-i18n="prefsTitle">Preferensi</h2>
         <label class="pref-field" for="language-select">
           <span data-i18n="prefLanguage">Bahasa</span>
@@ -70,10 +70,14 @@
           <p class="subtitle"><span data-i18n="subtitleText">Dicatat dari counter WAN router via UPnP read-only</span> &middot; <span data-i18n="timezoneWord">zona waktu</span> <span id="tz-label">Asia/Jakarta</span></p>
         </div>
         <div class="topbar-actions">
-          <div id="collector-pill" class="collector-pill" data-state="loading" role="status" aria-live="polite">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span id="collector-pill-text" data-i18n="statusPillLoading">Memuat status&hellip;</span>
-          </div>
+          <button type="button" id="prefs-toggle" class="btn-help mobile-prefs-btn" aria-label="Preferensi" data-i18n-aria-label="prefsTitle" aria-expanded="false" aria-controls="sidebar-prefs" title="Preferensi">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="4" y1="7" x2="20" y2="7"></line>
+              <circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"></circle>
+              <line x1="4" y1="17" x2="20" y2="17"></line>
+              <circle cx="15" cy="17" r="2" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </button>
           <button type="button" id="help-button" class="btn-help" aria-label="Bantuan dan penjelasan" data-i18n-aria-label="helpButtonAria" title="Bantuan">?</button>
         </div>
       </header>
@@ -82,13 +86,21 @@
 
       <main>
         <section id="status" class="card status-panel" aria-labelledby="status-title">
-          <div class="panel-head">
-            <div>
+          <div class="panel-head status-panel-head">
+            <div class="status-heading">
               <h2 id="status-title" data-i18n="statusTitle">Status Collector</h2>
               <p class="muted" id="status-subtitle" data-i18n="statusSubtitleLoading">Menunggu data collector&hellip;</p>
             </div>
-            <span id="status-badge" class="badge badge-neutral" data-i18n="statusBadgeLoading">Memuat</span>
+            <div class="status-head-actions">
+              <span id="status-badge" class="badge badge-neutral" data-i18n="statusBadgeLoading">Memuat</span>
+              <button type="button" id="status-toggle" class="status-toggle" aria-expanded="true" aria-controls="status-body" aria-label="Sembunyikan detail status" data-i18n-aria-label="statusToggleHide" title="Sembunyikan detail status">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+            </div>
           </div>
+          <div id="status-body" class="status-body">
           <div class="status-grid">
             <div class="status-item">
               <span class="label" data-i18n="statusLastSample">Sampel terakhir</span>
@@ -113,6 +125,7 @@
             <summary data-i18n="eventsSummary">Event collector terakhir</summary>
             <ul id="events-list" class="events-list"></ul>
           </details>
+          </div>
         </section>
 
         <section id="ringkasan" class="summary-grid" aria-label="Ringkasan pemakaian" data-i18n-aria-label="summaryAria">
